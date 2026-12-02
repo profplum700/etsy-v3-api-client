@@ -1,6 +1,6 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=06735c2dd0c38608f5d985dbb1bcb82c58cefee796a69b7c8741a508bb1f0276 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=9dd97e78776a517f96438d7af5348c795397a213818b7fc61c0eef4cb785a9b9 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
 These rules apply in every repository that carries this block. Where another rule in this file conflicts with one of them, the other rule wins for this repository, whether or not it names this section.
@@ -31,6 +31,13 @@ These rules apply in every repository that carries this block. Where another rul
 - Each business's bot sends Henry one daily digest: what is open (in progress, waiting on him, stuck) and what happened that day. No other messages: no per-task nudges, no per-incident alerts and no separate weekly reports. Put what you would have sent into the task list or the registry, where the digest reads it.
 - Each bot answers `/status` with what is in progress and what waits on him.
 - A link in a bot message goes to that business's Business Hub (dash.henrypitman.com), except for an item that genuinely needs Henry's input: that links straight to the item.
+
+### Shared features (Henry, 2 Dec 2026)
+
+- HPD owns every feature more than one business uses. Each has one real version, listed with its owner and home in [hpd-automations docs/features.md](https://github.com/henrypitmandigital/hpd-automations/blob/main/docs/features.md) (`gh api repos/henrypitmandigital/hpd-automations/contents/docs/features.md -H 'Accept: application/vnd.github.raw'`). Read it before you file or build anything that sounds like one of them.
+- Work for a business other than HPD: a change to a listed feature, or to an HPD repo (any repo in hpd-automations `shared/tasks-scope.json`, plus ci-runners-vps and vps-admin), goes on HPD's task board, not your business's. Keep a task on your own board only for your business's part, and link it with the `hpd-tasks` skill: `relate <your task> --blocked-by hpd/<id>` (the Tasks connector cannot relate; with only the connector, name the HPD task in a comment).
+- Never build your own copy of a listed feature in a business repo, unless a Decision in its entry lets your business keep its own. Adopt it, or ask HPD to extend it.
+- When you review a PR, ask: does it build a second version of a listed feature, or add a feature other businesses will use with no entry in docs/features.md? Either is a finding. The fix is to extend the real version, or to add the entry in the same PR. Example: a business repo that adds its own Search Console import and keep-or-revert loop duplicates the SEO and AI search loop.
 
 ### Working rules
 
