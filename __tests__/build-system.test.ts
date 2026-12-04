@@ -259,7 +259,7 @@ describe('Build System Tests', () => {
         'node.cjs': 200,          // 200KB for Node CJS
         'browser.esm.js': 300,    // 300KB for browser ESM (may include polyfills)
         'browser.umd.js': 150,    // 150KB for browser UMD (minified)
-        'index.d.ts': 80          // 80KB for declarations (increased for full API v3 endpoint coverage)
+        'index.d.ts': 90          // 90KB for declarations (raised from 80KB for full API v3 endpoint coverage, incl. GPSR economic operators)
       };
       
       for (const [file, limitKB] of Object.entries(sizeLimits)) {

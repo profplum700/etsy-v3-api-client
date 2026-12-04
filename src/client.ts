@@ -69,6 +69,9 @@ import {
   ConsolidateReturnPoliciesParams,
   EtsyShopHolidayPreference,
   UpdateHolidayPreferencesParams,
+  EtsyShopEconomicOperator,
+  CreateShopEconomicOperatorParams,
+  UpdateShopEconomicOperatorParams,
   EtsyListingFile,
   EtsyListingVideo,
   EtsyListingTranslation,
@@ -2079,6 +2082,81 @@ export class EtsyClient {
       path`/shops/${shopId}/holiday-preferences/${holidayId}`,
       {
         method: 'PUT',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      },
+      false
+    );
+  }
+
+  // ============================================================================
+  // Shop Economic Operators (GPSR)
+  // ============================================================================
+
+  /**
+   * Get the shop's economic operators (manufacturer and EU responsible person records).
+   * Deleted operators are not included.
+   * Endpoint: GET /v3/application/shops/{shop_id}/economic-operators
+   * Scopes: listings_r
+   */
+  public async getShopEconomicOperators(shopId: string): Promise<EtsyShopEconomicOperator[]> {
+    const response = await this.makeRequest<EtsyApiResponse<EtsyShopEconomicOperator>>(
+      path`/shops/${shopId}/economic-operators`
+    );
+    return response.results;
+  }
+
+  /**
+   * Get one economic operator of the shop.
+   * Endpoint: GET /v3/application/shops/{shop_id}/economic-operators/{economic_operator_id}
+   * Scopes: listings_r
+   */
+  public async getShopEconomicOperator(
+    shopId: string,
+    economicOperatorId: string
+  ): Promise<EtsyShopEconomicOperator> {
+    return this.makeRequest<EtsyShopEconomicOperator>(
+      path`/shops/${shopId}/economic-operators/${economicOperatorId}`
+    );
+  }
+
+  /**
+   * Create an economic operator. Use its `economic_operator_id` as a listing's
+   * `gpsr_manufacturer_id` or `gpsr_responsible_person_id`. Etsy has no delete endpoint.
+   * Endpoint: POST /v3/application/shops/{shop_id}/economic-operators
+   * Scopes: listings_w
+   */
+  public async createShopEconomicOperator(
+    shopId: string,
+    params: CreateShopEconomicOperatorParams
+  ): Promise<EtsyShopEconomicOperator> {
+    const body = this.buildFormBody(params);
+    return this.makeRequest<EtsyShopEconomicOperator>(
+      path`/shops/${shopId}/economic-operators`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      },
+      false
+    );
+  }
+
+  /**
+   * Update an economic operator.
+   * Endpoint: PATCH /v3/application/shops/{shop_id}/economic-operators/{economic_operator_id}
+   * Scopes: listings_w
+   */
+  public async updateShopEconomicOperator(
+    shopId: string,
+    economicOperatorId: string,
+    params: UpdateShopEconomicOperatorParams
+  ): Promise<EtsyShopEconomicOperator> {
+    const body = this.buildFormBody(params);
+    return this.makeRequest<EtsyShopEconomicOperator>(
+      path`/shops/${shopId}/economic-operators/${economicOperatorId}`,
+      {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: body.toString()
       },

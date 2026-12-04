@@ -273,6 +273,10 @@ export interface EtsyShop {
   shop_location_country_iso: string;
   review_count: number;
   review_average: number;
+  /** Shop is a trader opted in to selling physical items into the EEA and NI (GPSR). Owner only. */
+  is_eea_trader_for_physical_listings?: boolean;
+  /** Same for digital items. Owner only. */
+  is_eea_trader_for_digital_listings?: boolean;
 }
 
 export interface EtsyShopSection {
@@ -347,6 +351,12 @@ export interface EtsyListing {
   featured_rank?: number;
   skus?: string[];
   used_manufacturer?: boolean;
+  gpsr_manufacturer_type?: EtsyGpsrRoleType | null;
+  gpsr_manufacturer_id?: number | null;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType | null;
+  gpsr_responsible_person_id?: number | null;
+  gpsr_safety_warnings?: string | null;
+  gpsr_serial_number?: string | null;
 }
 
 export interface EtsyReview {
@@ -1554,6 +1564,13 @@ export interface CreateDraftListingParams {
   is_customizable?: boolean;
   is_taxable?: boolean;
   type?: 'physical' | 'download' | 'both';
+  /** GPSR roles: required from 1 Feb 2027 on affected physical listings when the shop's `is_eea_trader_for_physical_listings` is true. */
+  gpsr_manufacturer_type?: EtsyGpsrRoleType;
+  gpsr_manufacturer_id?: number;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType;
+  gpsr_responsible_person_id?: number;
+  gpsr_safety_warnings?: string;
+  gpsr_serial_number?: string;
 }
 
 export interface UpdateListingParams {
@@ -1594,6 +1611,13 @@ export interface UpdateListingParams {
   is_supply?: boolean;
   production_partner_ids?: number[];
   type?: 'physical' | 'download' | 'both';
+  /** GPSR roles: required from 1 Feb 2027 on affected physical listings when the shop's `is_eea_trader_for_physical_listings` is true. */
+  gpsr_manufacturer_type?: EtsyGpsrRoleType;
+  gpsr_manufacturer_id?: number;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType;
+  gpsr_responsible_person_id?: number;
+  gpsr_safety_warnings?: string;
+  gpsr_serial_number?: string;
 }
 
 export interface UpdateListingInventoryParams {
@@ -1798,6 +1822,48 @@ export interface EtsyShopHolidayPreference {
 export interface UpdateHolidayPreferencesParams {
   is_working: boolean;
 }
+
+// ============================================================================
+// Shop Economic Operators (GPSR)
+// ============================================================================
+
+/** Who fills a GPSR role on a listing: the shop itself, or a shop economic operator record. */
+export type EtsyGpsrRoleType = 'seller' | 'economic_operator';
+
+/** A manufacturer or EU responsible person record of a shop, used for GPSR on listings. */
+export interface EtsyShopEconomicOperator {
+  economic_operator_id: number;
+  shop_id: number;
+  operator_name: string;
+  email: string;
+  trademark_name: string | null;
+  first_line: string | null;
+  second_line: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
+  country_iso: string | null;
+  phone: string | null;
+  phone_country_iso: string | null;
+  create_date: number;
+  update_date: number;
+}
+
+export interface CreateShopEconomicOperatorParams {
+  operator_name: string;
+  email: string;
+  first_line: string;
+  city: string;
+  zip: string;
+  country_iso: string;
+  phone: string;
+  second_line?: string;
+  state?: string;
+  phone_country_iso?: string;
+  trademark_name?: string;
+}
+
+export type UpdateShopEconomicOperatorParams = Partial<CreateShopEconomicOperatorParams>;
 
 // ============================================================================
 // Listing File Types
