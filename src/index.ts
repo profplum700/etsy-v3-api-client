@@ -345,6 +345,12 @@ export type {
   EtsyShopHolidayPreference,
   UpdateHolidayPreferencesParams,
 
+  // Shop Economic Operator (GPSR) Types
+  EtsyGpsrRoleType,
+  EtsyShopEconomicOperator,
+  CreateShopEconomicOperatorParams,
+  UpdateShopEconomicOperatorParams,
+
   // Listing File Types
   EtsyListingFile,
 
