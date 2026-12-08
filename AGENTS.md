@@ -78,7 +78,7 @@ This repository is a TypeScript/JavaScript client library for the Etsy Open API 
 
 - **Mode:** `pull-request` (Henry, 10 Nov 2026: PRs are gated).
 - **Default branch:** `master` is the current remote default and is the shared canon branch for this repo until it is renamed.
-- **Merge-gate command:** `pnpm run gate` (lint, type-check, tests with coverage), then `scripts/merge.sh <pr>`.
+- **Merge-gate command:** `pnpm run gate` (lint, type-check, tests with coverage), then `scripts/gated-merge.sh <pr>`.
 - **Standing deviations:** legacy default branch name is `master`; publishing is tag-driven through the release scripts/CI, not a side effect of every default-branch push; `fhah-tools-*` branches may exist only as parked integration work and must not be landed from this repo without explicit owner scope.
 
 ## Repository Rules
@@ -92,7 +92,7 @@ This repository is a TypeScript/JavaScript client library for the Etsy Open API 
 ## Pull Requests and Merging
 
 - Every change goes through a PR, including Dependabot's and the `automation/etsy-openapi` ones. Draft PRs are not merged until marked ready for review.
-- Merge only with `scripts/merge.sh <pr>` (`--dry-run` first). It squash-merges through the REST API pinned to the head commit, and only if every CI check on that commit succeeded. Never `gh pr merge`. Answer every review comment and thread (fix it, or reply why not) before you run it.
+- Merge only with `scripts/gated-merge.sh <pr>` (`--dry-run` first), run from a clean checkout of `master` (`git worktree add --detach ../gate origin/master`), so a PR cannot loosen the gate that judges it. It squash-merges through the REST API pinned to the head commit, and only if every check on that commit passed (`test` and `shared-agent-rules` must have run; CodeRabbit's own check is advisory and not counted), no review still requests changes and every review thread is resolved or replied to. Never `gh pr merge`. Answer every review comment and thread (fix it, or reply why not) before you run it. `scripts/merge.sh` is kept as another name for it.
 - Codex review is advisory (Henry, 10 Nov 2026): use it when it is available, otherwise comment `/review`. Answer its findings before the PR is ready.
 - CodeRabbit is on the free open-source plan, which does not review this repo automatically (fewer than 10 stars). Request a review yourself by posting a PR comment containing exactly `@coderabbitai review` right after opening a PR, and again after each later push that changes code. Do this before merging any PR you open or handle, Dependabot ones included. Wait for CodeRabbit's review to post, then answer its comments like any other review before merging.
 
