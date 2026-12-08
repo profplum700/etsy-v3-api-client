@@ -24,7 +24,7 @@ AGENTS.md checks (local `check`, outside the shared block):
     that do not exist in the checkout.
   - An optional word budget. A repository sets it in .github/shared-agent-rules/config.json:
       {"maxWords": 1200, "excludeSections": ["Review guidelines"], "ignorePaths": ["docs/not-yet.md"]}
-    "runsOn" there sets the generated workflow's runner (default: self-hosted unless USE_GITHUB_RUNNERS).
+    "runsOn" there sets the generated workflow's runner (default: self-hosted unless USE_GITHUB_RUNNERS, and GitHub-hosted for a fork's pull request).
     Words in the shared block and in excluded sections are not counted.
 
 Workflow checks (local `check` and `check --sealed`):
@@ -58,9 +58,18 @@ BLOCK_RE = re.compile(
 )
 CHECKER_PATH = ".github/shared-agent-rules/agent_rules.py"
 WORKFLOW_PATH = ".github/workflows/shared-agent-rules.yml"
-# Self-hosted unless the repository sets USE_GITHUB_RUNNERS, matching the other workflows on the shared runners.
-# A repository without self-hosted runners sets "runsOn" in its config.json (see "AGENTS.md checks").
-DEFAULT_RUNS_ON = "${{ vars.USE_GITHUB_RUNNERS == 'true' && 'ubuntu-latest' || 'self-hosted' }}"
+# Self-hosted unless the repository sets USE_GITHUB_RUNNERS, matching the other workflows on the shared runners. A pull
+# request from a fork runs on a GitHub-hosted runner by default, as ci-runners-vps's ci.yml does (hpd/264). This is
+# defence in depth only: a fork's PR runs its own copy of this workflow, so it could change runs-on back. What keeps
+# fork code off the runner host is the repository and organisation settings (fork PR workflows need approval; the
+# runner group is limited to selected repositories). The event_name guard keeps pushes, where github.event.pull_request
+# is null and so differs from github.repository, on the default runner.
+# A repository without self-hosted runners sets "runsOn" in its config.json (see "AGENTS.md checks"); that value
+# replaces this one whole, fork rule included.
+DEFAULT_RUNS_ON = (
+    "${{ (vars.USE_GITHUB_RUNNERS == 'true' || (github.event_name == 'pull_request' && "
+    "github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}"
+)
 SYNC_HINT = "run: python3 tools/agent_rules.py sync <this checkout> from a henrypitmandigital/agent-skills checkout"
 CONFIG_PATH = ".github/shared-agent-rules/config.json"
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
