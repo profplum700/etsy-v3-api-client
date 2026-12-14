@@ -51,7 +51,7 @@ export interface paths {
         /**
          * @description <div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><span class="wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2">General Release</span><a class="wt-text-link" href="https://github.com/etsy/open-api/discussions" target="_blank" rel="noopener noreferrer">Report bug</a></div><div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><p class="wt-text-body-01 banner-text">This endpoint is ready for production use.</p></div>
          *
-         *     Retrieves a listing record by listing ID.
+         *     Retrieves a listing record by listing ID. Inactive, draft, and expired listings are visible only to the listing's owner, using an access token with the listings_r scope.
          */
         get: operations["getListing"];
         put?: never;
@@ -119,7 +119,7 @@ export interface paths {
         /**
          * @description <div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><span class="wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2">General Release</span><a class="wt-text-link" href="https://github.com/etsy/open-api/discussions" target="_blank" rel="noopener noreferrer">Report bug</a></div><div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><p class="wt-text-body-01 banner-text">This endpoint is ready for production use.</p></div>
          *
-         *     Retrieves the inventory record for a listing. Listings you did not edit using the Etsy.com inventory tools have no inventory records. This endpoint returns SKU data if you are the owner of the inventory records being fetched.
+         *     Retrieves the inventory record for a listing. Listings you did not edit using the Etsy.com inventory tools have no inventory records. Only the owner of the listing may retrieve its inventory record.
          */
         get: operations["getListingInventory"];
         /**
@@ -169,27 +169,6 @@ export interface paths {
          *     Retrieves a listing's personalization questions by listing ID.
          */
         get: operations["getListingPersonalization"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v3/application/listings/{listing_id}/products/{product_id}/offerings/{product_offering_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description <div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><span class="wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2">General Release</span><a class="wt-text-link" href="https://github.com/etsy/open-api/discussions" target="_blank" rel="noopener noreferrer">Report bug</a></div><div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><p class="wt-text-body-01 banner-text">This endpoint is ready for production use.</p></div>
-         *
-         *     Get an Offering for a Listing
-         */
-        get: operations["getListingOffering"];
         put?: never;
         post?: never;
         delete?: never;
@@ -313,7 +292,7 @@ export interface paths {
         /**
          * @description <div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><span class="wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2">General Release</span><a class="wt-text-link" href="https://github.com/etsy/open-api/discussions" target="_blank" rel="noopener noreferrer">Report bug</a></div><div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><p class="wt-text-body-01 banner-text">This endpoint is ready for production use.</p></div>
          *
-         *     Allows to query multiple listing ids at once. Limit 100 ids maximum per query.
+         *     Allows to query multiple listing ids at once. Limit 100 ids maximum per query. Inactive, draft, and expired listings are returned only to the listing's owner, using an access token with the listings_r scope, and are omitted from the results for everyone else.
          */
         get: operations["getListingsByListingIds"];
         put?: never;
@@ -565,7 +544,7 @@ export interface paths {
         /**
          * @description <div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><span class="wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2">General Release</span><a class="wt-text-link" href="https://github.com/etsy/open-api/discussions" target="_blank" rel="noopener noreferrer">Report bug</a></div><div class="wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3"><p class="wt-text-body-01 banner-text">This endpoint is ready for production use.</p></div>
          *
-         *     Updates an existing economic operator for a specific shop. Every field is optional and only the fields you send are changed. Send `null` for `trademark_name`, `second_line`, `state`, or `phone_country_iso` to clear it. `operator_name` can be at most 50 characters. `state` is required for [some countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). The change applies to every [listing](/documentation/reference#tag/ShopListing) that references this operator. Returns `404` if the economic operator does not exist in the shop. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide.
+         *     Updates an existing economic operator for a specific shop. Every field is optional and only the fields you send are changed. Send `null` for `trademark_name`, `second_line`, `state`, or `phone_country_iso` to clear it. `operator_name` can be at most 50 characters. `state` is required for [some countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). The change applies to every [listing](/documentation/reference#tag/ShopListing) that references this operator. Returns `404` if the economic operator does not exist in the shop. Returns `400` if `country_iso` would move an EU-based operator outside the European Union while it is the EU responsible person on any active listing. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide.
          */
         patch: operations["updateShopEconomicOperator"];
         trace?: never;
@@ -2099,8 +2078,8 @@ export interface components {
         };
         /** @description A representation of a single listing's inventory record with associations */
         ListingInventoryWithAssociations: {
-            /** @description An enumerated string that attaches a valid association. Default value is null. */
-            listing?: components["schemas"]["ShopListing"];
+            /** @description The listing, returned when `includes` is "Listing". Null when `includes` is not sent. */
+            listing?: components["schemas"]["ShopListing"] | null;
             /** @description An array of unique [listing property](/documentation/reference#operation/getListingInventory) ID integers for the properties that change product prices, if any. For example, if you charge specific prices for different sized products in the same listing, then this array contains the property ID for size. */
             price_on_property?: number[];
             /** @description A JSON array of products available in a listing, even if only one product. All field names in the JSON blobs are lowercase. */
@@ -2691,7 +2670,7 @@ export interface components {
              * @description The number of digital listings in the shop.
              */
             digital_listing_count?: number;
-            /** @description A message string sent to users who purchase a digital item from this shop. */
+            /** @description A message string sent to users who purchase a digital item from this shop. Only returned to the shop owner; it is null for any other caller. */
             digital_sale_message?: string | null;
             /** @description When true, the shop accepted OR declined after viewing structured policies onboarding. */
             has_onboarded_structured_policies?: boolean;
@@ -2707,6 +2686,10 @@ export interface components {
             is_calculated_eligible?: boolean;
             /** @description (**DEPRECATED: Replaced by _is_etsy_payments_onboarded_.) When true, the shop has onboarded onto Etsy Payments. */
             is_direct_checkout_onboarded?: boolean;
+            /** @description When true, the shop is an EU trader that is opted in to selling digital listings into the European Economic Area (EEA) and Northern Ireland, and these shops' digital listings can be subject to EU regulations. Only returned to the shop owner; it is null for any other caller, or if the status could not be determined. */
+            is_eea_trader_for_digital_listings?: boolean | null;
+            /** @description When true, the shop is an EU trader that is opted in to selling physical listings into the European Economic Area (EEA) and Northern Ireland, and these shops' physical listings can be subject to EU regulations. Only returned to the shop owner; it is null for any other caller, or if the status could not be determined. */
+            is_eea_trader_for_physical_listings?: boolean | null;
             /** @description When true, the shop has onboarded onto Etsy Payments. */
             is_etsy_payments_onboarded?: boolean;
             /** @description When true, the shop opted in to buyer promise. */
@@ -2943,7 +2926,7 @@ export interface components {
              */
             gpsr_manufacturer_id?: number | null;
             /**
-             * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+             * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
              * @enum {string|null}
              */
             gpsr_manufacturer_type?: "seller" | "economic_operator" | null;
@@ -2953,7 +2936,7 @@ export interface components {
              */
             gpsr_responsible_person_id?: number | null;
             /**
-             * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+             * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
              * @enum {string|null}
              */
             gpsr_responsible_person_type?: "seller" | "economic_operator" | null;
@@ -3248,7 +3231,7 @@ export interface components {
              */
             gpsr_manufacturer_id?: number | null;
             /**
-             * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+             * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
              * @enum {string|null}
              */
             gpsr_manufacturer_type?: "seller" | "economic_operator" | null;
@@ -3258,7 +3241,7 @@ export interface components {
              */
             gpsr_responsible_person_id?: number | null;
             /**
-             * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+             * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
              * @enum {string|null}
              */
             gpsr_responsible_person_type?: "seller" | "economic_operator" | null;
@@ -4647,6 +4630,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorSchema"];
                 };
             };
+            /** @description The request attempted to perform an operation it is not allowed to. See the error message for details. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorSchema"];
+                };
+            };
             /** @description A resource could not be found. See the error message for details. */
             404: {
                 headers: {
@@ -4817,10 +4809,7 @@ export interface operations {
     };
     getListingProduct: {
         parameters: {
-            query?: {
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @description The listing to return a ListingProduct for. */
@@ -4920,60 +4909,6 @@ export interface operations {
             };
             /** @description The request attempted to perform an operation it is not allowed to. See the error message for details. */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorSchema"];
-                };
-            };
-            /** @description A resource could not be found. See the error message for details. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorSchema"];
-                };
-            };
-            /** @description The server encountered an internal error. See the error message for details. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorSchema"];
-                };
-            };
-        };
-    };
-    getListingOffering: {
-        parameters: {
-            query?: {
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
-            header?: never;
-            path: {
-                listing_id: number;
-                product_id: number;
-                product_offering_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A single ListingInventoryProductOffering */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListingInventoryProductOffering"];
-                };
-            };
-            /** @description There was a problem with the request data. See the error message for details. */
-            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5322,8 +5257,6 @@ export interface operations {
                 currency?: string;
                 /** @description An enumerated string that attaches a valid association. Acceptable inputs are 'Shop', 'Images', 'User', 'Translations', 'Videos', 'Personalization' and 'BuyerPrice'. */
                 includes?: ("Images" | "Shop" | "User" | "Translations" | "Videos" | "Personalization" | "BuyerPrice")[];
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The list of numeric IDS for the listings in a specific Etsy shop. */
                 listing_ids: number[];
             };
@@ -6423,7 +6356,7 @@ export interface operations {
                      */
                     gpsr_manufacturer_id?: number | null;
                     /**
-                     * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+                     * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
                      * @enum {string|null}
                      */
                     gpsr_manufacturer_type?: "seller" | "economic_operator" | null;
@@ -6433,7 +6366,7 @@ export interface operations {
                      */
                     gpsr_responsible_person_id?: number | null;
                     /**
-                     * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+                     * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
                      * @enum {string|null}
                      */
                     gpsr_responsible_person_type?: "seller" | "economic_operator" | null;
@@ -6651,7 +6584,7 @@ export interface operations {
                      */
                     gpsr_manufacturer_id?: number | null;
                     /**
-                     * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+                     * @description Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
                      * @enum {string|null}
                      */
                     gpsr_manufacturer_type?: "seller" | "economic_operator" | null;
@@ -6661,7 +6594,7 @@ export interface operations {
                      */
                     gpsr_responsible_person_id?: number | null;
                     /**
-                     * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
+                     * @description Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.
                      * @enum {string|null}
                      */
                     gpsr_responsible_person_type?: "seller" | "economic_operator" | null;
@@ -7723,8 +7656,6 @@ export interface operations {
     getShopReceiptTransactionsByListing: {
         parameters: {
             query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The maximum number of results to return. */
                 limit?: number;
                 /** @description The number of records to skip before selecting the first result. */
@@ -8410,8 +8341,6 @@ export interface operations {
     getFeaturedListingsByShop: {
         parameters: {
             query?: {
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The maximum number of results to return. */
                 limit?: number;
                 /** @description The number of records to skip before selecting the first result. */
@@ -8844,6 +8773,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorSchema"];
                 };
             };
+            /** @description A resource could not be found. See the error message for details. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorSchema"];
+                };
+            };
             /** @description The server encountered an internal error. See the error message for details. */
             500: {
                 headers: {
@@ -9055,6 +8993,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorSchema"];
                 };
             };
+            /** @description A resource could not be found. See the error message for details. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorSchema"];
+                };
+            };
             /** @description The server encountered an internal error. See the error message for details. */
             500: {
                 headers: {
@@ -9068,10 +9015,7 @@ export interface operations {
     };
     getListingsByShopReturnPolicy: {
         parameters: {
-            query?: {
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @description The numeric ID of the [Return Policy](/documentation/reference#operation/getShopReturnPolicies). */
@@ -9649,8 +9593,6 @@ export interface operations {
     getShopReceipts: {
         parameters: {
             query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The maximum number of results to return. */
                 limit?: number;
                 /** @description The latest unix timestamp for when a record was created. */
@@ -9743,10 +9685,7 @@ export interface operations {
     };
     getShopReceipt: {
         parameters: {
-            query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @description The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction. */
@@ -9816,10 +9755,7 @@ export interface operations {
     };
     updateShopReceipt: {
         parameters: {
-            query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @description The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction. */
@@ -9899,8 +9835,6 @@ export interface operations {
     getListingsByShopReceipt: {
         parameters: {
             query?: {
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The maximum number of results to return. */
                 limit?: number;
                 /** @description The number of records to skip before selecting the first result. */
@@ -10045,10 +9979,7 @@ export interface operations {
     };
     createReceiptShipment: {
         parameters: {
-            query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @description The receipt to submit tracking for. */
@@ -10107,7 +10038,7 @@ export interface operations {
                     mail_class?: string | null;
                     /** @description Message to include in notification to the buyer. */
                     note_to_buyer?: string;
-                    /** @description A flag indicating if the shipment is tied to a revenue share agreement between Etsy and the vendor. */
+                    /** @description A flag indicating if the shipment is tied to a revenue share agreement between Etsy and the vendor. Accepted values are "1" for true and "0" for false. */
                     revenue_eligibility?: string | null;
                     /** @description If true, the shipping notification will be sent to the seller as well */
                     send_bcc?: boolean;
@@ -10209,10 +10140,7 @@ export interface operations {
     };
     getShopReceiptTransactionsByReceipt: {
         parameters: {
-            query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 /** @description The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction. */
@@ -11878,8 +11806,6 @@ export interface operations {
     getListingsByShopSectionId: {
         parameters: {
             query: {
-                /** @description This parameter is needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The maximum number of results to return. */
                 limit?: number;
                 /** @description The number of records to skip before selecting the first result. */
@@ -11932,8 +11858,6 @@ export interface operations {
     getShopReceiptTransactionsByShop: {
         parameters: {
             query?: {
-                /** @description This parameter needed to enable new parameters and response values related to processing profiles. */
-                legacy?: boolean;
                 /** @description The maximum number of results to return. */
                 limit?: number;
                 /** @description The number of records to skip before selecting the first result. */
