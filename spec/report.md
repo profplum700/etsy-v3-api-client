@@ -1,11 +1,56 @@
 # Etsy specification change report
 
-39 differences. All require review; categories are advisory.
+37 differences. All require review; categories are advisory.
+
+## changed
+
+<pre>{
+  "pointer": "/components/schemas/ListingInventoryWithAssociations/properties/listing/description",
+  "category": "prose",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"An enumerated string that attaches a valid association. Default value is null."</pre>
+
+After:
+<pre>"The listing, returned when `includes` is \"Listing\". Null when `includes` is not sent."</pre>
 
 ## added
 
 <pre>{
-  "pointer": "/components/schemas/ShopEconomicOperator",
+  "pointer": "/components/schemas/ListingInventoryWithAssociations/properties/listing/nullable",
+  "category": "nullability",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>null</pre>
+
+After:
+<pre>true</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/components/schemas/Shop/properties/digital_sale_message/description",
+  "category": "prose",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"A message string sent to users who purchase a digital item from this shop."</pre>
+
+After:
+<pre>"A message string sent to users who purchase a digital item from this shop. Only returned to the shop owner; it is null for any other caller."</pre>
+
+## added
+
+<pre>{
+  "pointer": "/components/schemas/Shop/properties/is_eea_trader_for_digital_listings",
   "category": "structural",
   "operation": null,
   "sdkMethod": null
@@ -16,148 +61,15 @@ Before:
 
 After:
 <pre>{
-  "type": "object",
-  "x-resource-id": "ShopEconomicOperator",
-  "description": "Represents an economic operator (manufacturer or EU responsible person) associated with a shop, used for GPSR compliance on listings.",
-  "properties": {
-    "economic_operator_id": {
-      "type": "integer",
-      "description": "The unique numeric ID of an economic operator (a manufacturer or EU responsible person record) belonging to a shop, used for GPSR compliance.",
-      "format": "int64",
-      "minimum": 1
-    },
-    "shop_id": {
-      "type": "integer",
-      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-      "format": "int64",
-      "minimum": 1
-    },
-    "operator_name": {
-      "type": "string",
-      "description": "The legal or trading name of the business or individual acting as economic operator, as it should be shown to buyers and market surveillance authorities. Required, cannot be blank. Maximum 50 characters."
-    },
-    "email": {
-      "type": "string",
-      "description": "The contact email address of the economic operator, where buyers and authorities can reach it about product safety. Required and must be a valid email address. Maximum 255 characters."
-    },
-    "trademark_name": {
-      "type": "string",
-      "description": "The brand or trademark the economic operator trades under, when it differs from `operator_name`. Optional. Maximum 255 characters. Send `null` on update to clear it. Returned as `null` when not set.",
-      "nullable": true
-    },
-    "first_line": {
-      "type": "string",
-      "description": "The first line of the economic operator's postal address (street and number). Required, cannot be blank. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan).",
-      "nullable": true
-    },
-    "second_line": {
-      "type": "string",
-      "description": "The second line of the economic operator's postal address (apartment, suite, building). Optional. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan). Send `null` on update to clear it. Returned as `null` when not set.",
-      "nullable": true
-    },
-    "city": {
-      "type": "string",
-      "description": "The city or town of the economic operator's postal address. Required, cannot be blank. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan).",
-      "nullable": true
-    },
-    "state": {
-      "type": "string",
-      "description": "The state, province, or region of the economic operator's postal address. Required if the `country_iso` requires a state; optional otherwise. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan). See the [list of countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). On update, send `null` to clear it (not allowed for those countries). Returned as `null` when not set.",
-      "nullable": true
-    },
-    "zip": {
-      "type": "string",
-      "description": "The postal code of the economic operator's postal address. Required, cannot be blank.",
-      "nullable": true
-    },
-    "country_iso": {
-      "type": "string",
-      "description": "The ISO 3166-1 alpha-2 code of the country of the economic operator's postal address, for example `DE` or `FR`. Not case-sensitive on input; always returned in upper case. Required.",
-      "format": "ISO 3166-1 alpha-2",
-      "nullable": true
-    },
-    "phone": {
-      "type": "string",
-      "description": "The contact phone number of the economic operator. Required, cannot be blank. May contain digits, spaces, and the characters ( ) . - + #. Phone number must be valid.",
-      "nullable": true
-    },
-    "phone_country_iso": {
-      "type": "string",
-      "description": "The ISO 3166-1 alpha-2 country code that `phone` belongs to, for example `DE`. Optional. Not case-sensitive on input; always returned in upper case.",
-      "format": "ISO 3166-1 alpha-2",
-      "nullable": true
-    },
-    "create_date": {
-      "type": "integer",
-      "description": "The Unix timestamp of when the economic operator was created.",
-      "format": "int64",
-      "minimum": 946684800
-    },
-    "update_date": {
-      "type": "integer",
-      "description": "The Unix timestamp of when the economic operator was last updated.",
-      "format": "int64",
-      "minimum": 946684800
-    }
-  }
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopEconomicOperators",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "object",
-  "x-resource-id": "ShopEconomicOperators",
-  "description": "Represents several economic operators associated with a shop.",
-  "properties": {
-    "count": {
-      "type": "integer",
-      "format": "int64",
-      "minimum": 0
-    },
-    "results": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/ShopEconomicOperator"
-      }
-    }
-  }
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListing/properties/gpsr_manufacturer_id",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the manufacturer, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_manufacturer_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted. The manufacturer may be located anywhere in the world. If you change `gpsr_manufacturer_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
+  "type": "boolean",
+  "description": "When true, the shop is an EU trader that is opted in to selling digital listings into the European Economic Area (EEA) and Northern Ireland, and these shops' digital listings can be subject to EU regulations. Only returned to the shop owner; it is null for any other caller, or if the status could not be determined.",
   "nullable": true
 }</pre>
 
 ## added
 
 <pre>{
-  "pointer": "/components/schemas/ShopListing/properties/gpsr_manufacturer_type",
+  "pointer": "/components/schemas/Shop/properties/is_eea_trader_for_physical_listings",
   "category": "structural",
   "operation": null,
   "sdkMethod": null
@@ -168,255 +80,166 @@ Before:
 
 After:
 <pre>{
-  "type": "string",
-  "description": "Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListing/properties/gpsr_responsible_person_id",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the EU responsible person, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_responsible_person_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted, and its address must be in the European Union. If you change `gpsr_responsible_person_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListing/properties/gpsr_responsible_person_type",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListing/properties/gpsr_safety_warnings",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Optional free-text safety warnings and safety information for the product regarding GPSR purposes, shown to buyers as product safety information on the listing page (for example age restrictions, choking hazards, or care and handling instructions). Maximum 102,400 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListing/properties/gpsr_serial_number",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "An optional serial number, batch number, or lot identifier that lets the product be traced for GPSR purposes. Maximum 255 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_manufacturer_id",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the manufacturer, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_manufacturer_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted. The manufacturer may be located anywhere in the world. If you change `gpsr_manufacturer_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_manufacturer_type",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_responsible_person_id",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the EU responsible person, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_responsible_person_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted, and its address must be in the European Union. If you change `gpsr_responsible_person_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_responsible_person_type",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_safety_warnings",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Optional free-text safety warnings and safety information for the product regarding GPSR purposes, shown to buyers as product safety information on the listing page (for example age restrictions, choking hazards, or care and handling instructions). Maximum 102,400 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_serial_number",
-  "category": "structural",
-  "operation": null,
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "An optional serial number, batch number, or lot identifier that lets the product be traced for GPSR purposes. Maximum 255 characters. Send `null` to clear.",
+  "type": "boolean",
+  "description": "When true, the shop is an EU trader that is opted in to selling physical listings into the European Economic Area (EEA) and Northern Ireland, and these shops' physical listings can be subject to EU regulations. Only returned to the shop owner; it is null for any other caller, or if the status could not be determined.",
   "nullable": true
 }</pre>
 
 ## changed
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}~1inventory/put/parameters",
+  "pointer": "/components/schemas/ShopListing/properties/gpsr_manufacturer_type/description",
+  "category": "prose",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/components/schemas/ShopListing/properties/gpsr_responsible_person_type/description",
+  "category": "prose",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_manufacturer_type/description",
+  "category": "prose",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/components/schemas/ShopListingWithAssociations/properties/gpsr_responsible_person_type/description",
+  "category": "prose",
+  "operation": null,
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1listings~1batch/get/description",
+  "category": "prose",
+  "operation": "getListingsByListingIds",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nAllows to query multiple listing ids at once. Limit 100 ids maximum per query."</pre>
+
+After:
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nAllows to query multiple listing ids at once. Limit 100 ids maximum per query. Inactive, draft, and expired listings are returned only to the listing's owner, using an access token with the listings_r scope, and are omitted from the results for everyone else."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1listings~1batch/get/parameters",
   "category": "structural",
-  "operation": "updateListingInventory",
+  "operation": "getListingsByListingIds",
   "sdkMethod": null
 }</pre>
 
 Before:
 <pre>[
   {
-    "name": "listing_id",
-    "in": "path",
-    "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
+    "name": "listing_ids",
+    "in": "query",
+    "description": "The list of numeric IDS for the listings in a specific Etsy shop.",
     "required": true,
     "schema": {
-      "type": "integer",
-      "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
-      "format": "int64",
-      "minimum": 1
+      "type": "array",
+      "description": "The list of numeric IDS for the listings in a specific Etsy shop.",
+      "items": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
     }
   },
   {
-    "name": "max_variations_supported",
+    "name": "includes",
     "in": "query",
-    "description": "This parameter determines whether a third variation can be added to or updated for a listing. It accepts values of 2 or 3, where 3 enables third-variation support.",
+    "description": "An enumerated string that attaches a valid association. Acceptable inputs are 'Shop', 'Images', 'User', 'Translations', 'Videos', 'Personalization' and 'BuyerPrice'.",
+    "required": false,
+    "schema": {
+      "type": "array",
+      "description": "An enumerated string that attaches a valid association. Acceptable inputs are 'Shop', 'Images', 'User', 'Translations', 'Videos', 'Personalization' and 'BuyerPrice'.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Images",
+          "Shop",
+          "User",
+          "Translations",
+          "Videos",
+          "Personalization",
+          "BuyerPrice"
+        ]
+      },
+      "default": null
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
+    }
+  },
+  {
+    "name": "currency",
+    "in": "query",
+    "description": "The ISO 4217 alphabetic currency code (e.g., EUR, MXN) for price conversion. If provided, the listing price will be converted to this currency.",
     "required": false,
     "schema": {
       "type": "string",
-      "description": "This parameter determines whether a third variation can be added to or updated for a listing. It accepts values of 2 or 3, where 3 enables third-variation support.",
-      "enum": [
-        "2",
-        "3"
-      ]
+      "description": "The ISO 4217 alphabetic currency code (e.g., EUR, MXN) for price conversion. If provided, the listing price will be converted to this currency.",
+      "default": null
+    }
+  },
+  {
+    "name": "buyer_country",
+    "in": "query",
+    "description": "The ISO 3166-1 alpha-2 country code (e.g., GB, DE). Used for buyer-facing price calculations (VAT, inclusive shipping). Does not filter listings.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The ISO 3166-1 alpha-2 country code (e.g., GB, DE). Used for buyer-facing price calculations (VAT, inclusive shipping). Does not filter listings.",
+      "format": "ISO 3166-1 alpha-2",
+      "default": null
     }
   }
 ]</pre>
@@ -424,50 +247,105 @@ Before:
 After:
 <pre>[
   {
-    "name": "listing_id",
-    "in": "path",
-    "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
+    "name": "listing_ids",
+    "in": "query",
+    "description": "The list of numeric IDS for the listings in a specific Etsy shop.",
     "required": true,
     "schema": {
-      "type": "integer",
-      "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
-      "format": "int64",
-      "minimum": 1
+      "type": "array",
+      "description": "The list of numeric IDS for the listings in a specific Etsy shop.",
+      "items": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
     }
   },
   {
-    "name": "max_variations_supported",
+    "name": "includes",
     "in": "query",
-    "description": "This parameter determines whether a third variation can be added to or updated for a listing. It accepts values of 2 or 3, where 3 enables third-variation support.",
+    "description": "An enumerated string that attaches a valid association. Acceptable inputs are 'Shop', 'Images', 'User', 'Translations', 'Videos', 'Personalization' and 'BuyerPrice'.",
+    "required": false,
+    "schema": {
+      "type": "array",
+      "description": "An enumerated string that attaches a valid association. Acceptable inputs are 'Shop', 'Images', 'User', 'Translations', 'Videos', 'Personalization' and 'BuyerPrice'.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Images",
+          "Shop",
+          "User",
+          "Translations",
+          "Videos",
+          "Personalization",
+          "BuyerPrice"
+        ]
+      },
+      "default": null
+    }
+  },
+  {
+    "name": "currency",
+    "in": "query",
+    "description": "The ISO 4217 alphabetic currency code (e.g., EUR, MXN) for price conversion. If provided, the listing price will be converted to this currency.",
     "required": false,
     "schema": {
       "type": "string",
-      "description": "This parameter determines whether a third variation can be added to or updated for a listing. It accepts values of 2 or 3, where 3 enables third-variation support.",
-      "enum": [
-        "2",
-        "3"
-      ]
+      "description": "The ISO 4217 alphabetic currency code (e.g., EUR, MXN) for price conversion. If provided, the listing price will be converted to this currency.",
+      "default": null
     }
   },
   {
-    "name": "enable_scale_validation",
+    "name": "buyer_country",
     "in": "query",
-    "description": "This temporary parameter indicates whether scale validation should be enabled for the request. It will be removed in the near future, at which point scale validation will be mandatory for all requests.",
+    "description": "The ISO 3166-1 alpha-2 country code (e.g., GB, DE). Used for buyer-facing price calculations (VAT, inclusive shipping). Does not filter listings.",
     "required": false,
     "schema": {
-      "type": "boolean",
-      "description": "This temporary parameter indicates whether scale validation should be enabled for the request. It will be removed in the near future, at which point scale validation will be mandatory for all requests."
+      "type": "string",
+      "description": "The ISO 3166-1 alpha-2 country code (e.g., GB, DE). Used for buyer-facing price calculations (VAT, inclusive shipping). Does not filter listings.",
+      "format": "ISO 3166-1 alpha-2",
+      "default": null
     }
   }
 ]</pre>
 
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}/get/description",
+  "category": "prose",
+  "operation": "getListing",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nRetrieves a listing record by listing ID."</pre>
+
+After:
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nRetrieves a listing record by listing ID. Inactive, draft, and expired listings are visible only to the listing's owner, using an access token with the listings_r scope."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}~1inventory/get/description",
+  "category": "prose",
+  "operation": "getListingInventory",
+  "sdkMethod": "getListingInventory"
+}</pre>
+
+Before:
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nRetrieves the inventory record for a listing. Listings you did not edit using the Etsy.com inventory tools have no inventory records. This endpoint returns SKU data if you are the owner of the inventory records being fetched."</pre>
+
+After:
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nRetrieves the inventory record for a listing. Listings you did not edit using the Etsy.com inventory tools have no inventory records. Only the owner of the listing may retrieve its inventory record."</pre>
+
 ## added
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}~1inventory~1products~1{product_id}/get/responses/403",
+  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}~1inventory/get/responses/403",
   "category": "structural",
-  "operation": "getListingProduct",
-  "sdkMethod": null
+  "operation": "getListingInventory",
+  "sdkMethod": "getListingInventory"
 }</pre>
 
 Before:
@@ -485,72 +363,155 @@ After:
   }
 }</pre>
 
-## added
+## changed
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1economic-operators/get",
+  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}~1inventory~1products~1{product_id}/get/parameters",
   "category": "structural",
-  "operation": "getShopEconomicOperators",
+  "operation": "getListingProduct",
   "sdkMethod": null
 }</pre>
 
 Before:
-<pre>null</pre>
+<pre>[
+  {
+    "name": "listing_id",
+    "in": "path",
+    "description": "The listing to return a ListingProduct for.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The listing to return a ListingProduct for.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "product_id",
+    "in": "path",
+    "description": "The numeric ID for a specific [product](/documentation/reference#tag/ShopListing-Product) purchased from a listing.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for a specific [product](/documentation/reference#tag/ShopListing-Product) purchased from a listing.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
 
 After:
+<pre>[
+  {
+    "name": "listing_id",
+    "in": "path",
+    "description": "The listing to return a ListingProduct for.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The listing to return a ListingProduct for.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "product_id",
+    "in": "path",
+    "description": "The numeric ID for a specific [product](/documentation/reference#tag/ShopListing-Product) purchased from a listing.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for a specific [product](/documentation/reference#tag/ShopListing-Product) purchased from a listing.",
+      "format": "int64",
+      "minimum": 1
+    }
+  }
+]</pre>
+
+## removed
+
 <pre>{
-  "operationId": "getShopEconomicOperators",
-  "description": "&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nRetrieves all economic operators (manufacturer and EU responsible person records) of a specific shop, used for GPSR compliance on listings. Deleted operators are not included. Use the `economic_operator_id` of an entry as `gpsr_manufacturer_id` or `gpsr_responsible_person_id` on a [listing](/documentation/reference#tag/ShopListing). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide.",
+  "pointer": "/paths/~1v3~1application~1listings~1{listing_id}~1products~1{product_id}~1offerings~1{product_offering_id}/get",
+  "category": "structural",
+  "operation": "getListingOffering",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>{
+  "operationId": "getListingOffering",
+  "description": "&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nGet an Offering for a Listing",
   "tags": [
-    "Shop Economic Operators"
+    "ShopListing Offering"
   ],
   "parameters": [
     {
-      "name": "shop_id",
+      "name": "listing_id",
       "in": "path",
-      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "description": "",
       "required": true,
       "schema": {
         "type": "integer",
-        "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
         "format": "int64",
         "minimum": 1
+      }
+    },
+    {
+      "name": "product_id",
+      "in": "path",
+      "description": "",
+      "required": true,
+      "schema": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    },
+    {
+      "name": "product_offering_id",
+      "in": "path",
+      "description": "",
+      "required": true,
+      "schema": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    },
+    {
+      "name": "legacy",
+      "in": "query",
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
+      "required": false,
+      "schema": {
+        "type": "boolean",
+        "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
       }
     }
   ],
   "responses": {
     "200": {
-      "description": "A list of economic operators associated with the shop.",
+      "description": "A single ListingInventoryProductOffering",
       "content": {
         "application/json": {
           "schema": {
-            "$ref": "#/components/schemas/ShopEconomicOperators"
+            "$ref": "#/components/schemas/ListingInventoryProductOffering"
           }
         }
       }
     },
     "400": {
       "description": "There was a problem with the request data. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "401": {
-      "description": "The request lacks valid authentication credentials. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "403": {
-      "description": "The request attempted to perform an operation it is not allowed to. See the error message for details.",
       "content": {
         "application/json": {
           "schema": {
@@ -579,765 +540,63 @@ After:
         }
       }
     }
-  },
-  "security": [
-    {
-      "api_key": [],
-      "oauth2": [
-        "listings_r"
-      ]
-    }
-  ]
+  }
 }</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1economic-operators/post",
-  "category": "structural",
-  "operation": "createShopEconomicOperator",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
 
 After:
-<pre>{
-  "operationId": "createShopEconomicOperator",
-  "description": "&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nCreates a new economic operator (a manufacturer or EU responsible person record) for a specific shop, used for GPSR compliance on listings. `operator_name`, `email`, `first_line`, `city`, `zip`, `country_iso`, and `phone` are required and cannot be blank; `trademark_name`, `second_line`, and `phone_country_iso` are optional. `state` is required if the `country_iso` requires a state (for example `US`, `CA`, `AU`, `IN`, `BR`, `MX`, `ES`, `IT`); it is optional for every other country. See the [full list of countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). The response contains the `economic_operator_id` to pass as `gpsr_manufacturer_id` or `gpsr_responsible_person_id` when creating or updating a [listing](/documentation/reference#tag/ShopListing). A manufacturer can be located anywhere, but an operator used as an EU responsible person must have an address in the European Union; this is checked when a listing references the operator. There is no delete endpoint: use [updateShopEconomicOperator](/documentation/reference#operation/updateShopEconomicOperator) to correct a record. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide, including eligibility and the enforcement timeline.",
-  "tags": [
-    "Shop Economic Operators"
-  ],
-  "parameters": [
-    {
-      "name": "shop_id",
-      "in": "path",
-      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-      "required": true,
-      "schema": {
-        "type": "integer",
-        "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-        "format": "int64",
-        "minimum": 1
-      }
-    }
-  ],
-  "requestBody": {
-    "content": {
-      "application/x-www-form-urlencoded": {
-        "schema": {
-          "type": "object",
-          "required": [
-            "operator_name",
-            "email",
-            "first_line",
-            "city",
-            "zip",
-            "country_iso",
-            "phone"
-          ],
-          "properties": {
-            "operator_name": {
-              "type": "string",
-              "description": "The legal or trading name of the business or individual acting as economic operator, as it should be shown to buyers and market surveillance authorities. Required, cannot be blank. Maximum 50 characters."
-            },
-            "email": {
-              "type": "string",
-              "description": "The contact email address of the economic operator, where buyers and authorities can reach it about product safety. Required and must be a valid email address. Maximum 255 characters.",
-              "format": "email"
-            },
-            "first_line": {
-              "type": "string",
-              "description": "The first line of the economic operator's postal address (street and number). Required, cannot be blank. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan)."
-            },
-            "city": {
-              "type": "string",
-              "description": "The city or town of the economic operator's postal address. Required, cannot be blank. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan)."
-            },
-            "zip": {
-              "type": "string",
-              "description": "The postal code of the economic operator's postal address. Required, cannot be blank."
-            },
-            "country_iso": {
-              "type": "string",
-              "description": "The ISO 3166-1 alpha-2 code of the country of the economic operator's postal address, for example `DE` or `FR`. Not case-sensitive on input; always returned in upper case. Required.",
-              "format": "ISO 3166-1 alpha-2"
-            },
-            "phone": {
-              "type": "string",
-              "description": "The contact phone number of the economic operator. Required, cannot be blank. May contain digits, spaces, and the characters ( ) . - + #. Phone number must be valid."
-            },
-            "second_line": {
-              "type": "string",
-              "description": "The second line of the economic operator's postal address (apartment, suite, building). Optional. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan). Send `null` on update to clear it. Returned as `null` when not set."
-            },
-            "state": {
-              "type": "string",
-              "description": "The state, province, or region of the economic operator's postal address. Required if the `country_iso` requires a state; optional otherwise. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan). See the [list of countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). On update, send `null` to clear it (not allowed for those countries). Returned as `null` when not set."
-            },
-            "phone_country_iso": {
-              "type": "string",
-              "description": "The ISO 3166-1 alpha-2 country code that `phone` belongs to, for example `DE`. Optional. Not case-sensitive on input; always returned in upper case.",
-              "format": "ISO 3166-1 alpha-2",
-              "nullable": true
-            },
-            "trademark_name": {
-              "type": "string",
-              "description": "The brand or trademark the economic operator trades under, when it differs from `operator_name`. Optional. Maximum 255 characters. Send `null` on update to clear it. Returned as `null` when not set."
-            }
-          }
-        }
-      }
-    }
-  },
-  "responses": {
-    "200": {
-      "description": "The newly-created economic operator.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ShopEconomicOperator"
-          }
-        }
-      }
-    },
-    "400": {
-      "description": "There was a problem with the request data. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "401": {
-      "description": "The request lacks valid authentication credentials. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "403": {
-      "description": "The request attempted to perform an operation it is not allowed to. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "500": {
-      "description": "The server encountered an internal error. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    }
-  },
-  "security": [
-    {
-      "api_key": [],
-      "oauth2": [
-        "listings_w"
-      ]
-    }
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1economic-operators~1{economic_operator_id}/get",
-  "category": "structural",
-  "operation": "getShopEconomicOperator",
-  "sdkMethod": null
-}</pre>
-
-Before:
 <pre>null</pre>
 
-After:
-<pre>{
-  "operationId": "getShopEconomicOperator",
-  "description": "&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nRetrieves a single economic operator, referenced by economic operator ID and shop ID. Returns `404` if the operator does not exist in the shop or has been deleted. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide.",
-  "tags": [
-    "Shop Economic Operators"
-  ],
-  "parameters": [
-    {
-      "name": "shop_id",
-      "in": "path",
-      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-      "required": true,
-      "schema": {
-        "type": "integer",
-        "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-        "format": "int64",
-        "minimum": 1
-      }
-    },
-    {
-      "name": "economic_operator_id",
-      "in": "path",
-      "description": "The unique numeric ID of an economic operator (a manufacturer or EU responsible person record) belonging to a shop, used for GPSR compliance.",
-      "required": true,
-      "schema": {
-        "type": "integer",
-        "description": "The unique numeric ID of an economic operator (a manufacturer or EU responsible person record) belonging to a shop, used for GPSR compliance.",
-        "format": "int64",
-        "minimum": 1
-      }
-    }
-  ],
-  "responses": {
-    "200": {
-      "description": "A single economic operator.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ShopEconomicOperator"
-          }
-        }
-      }
-    },
-    "400": {
-      "description": "There was a problem with the request data. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "401": {
-      "description": "The request lacks valid authentication credentials. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "403": {
-      "description": "The request attempted to perform an operation it is not allowed to. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "404": {
-      "description": "A resource could not be found. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "500": {
-      "description": "The server encountered an internal error. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    }
-  },
-  "security": [
-    {
-      "api_key": [],
-      "oauth2": [
-        "listings_r"
-      ]
-    }
-  ]
-}</pre>
-
-## added
+## changed
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1economic-operators~1{economic_operator_id}/patch",
-  "category": "structural",
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1economic-operators~1{economic_operator_id}/patch/description",
+  "category": "prose",
   "operation": "updateShopEconomicOperator",
   "sdkMethod": null
 }</pre>
 
 Before:
-<pre>null</pre>
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nUpdates an existing economic operator for a specific shop. Every field is optional and only the fields you send are changed. Send `null` for `trademark_name`, `second_line`, `state`, or `phone_country_iso` to clear it. `operator_name` can be at most 50 characters. `state` is required for [some countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). The change applies to every [listing](/documentation/reference#tag/ShopListing) that references this operator. Returns `404` if the economic operator does not exist in the shop. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide."</pre>
 
 After:
-<pre>{
-  "operationId": "updateShopEconomicOperator",
-  "description": "&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nUpdates an existing economic operator for a specific shop. Every field is optional and only the fields you send are changed. Send `null` for `trademark_name`, `second_line`, `state`, or `phone_country_iso` to clear it. `operator_name` can be at most 50 characters. `state` is required for [some countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). The change applies to every [listing](/documentation/reference#tag/ShopListing) that references this operator. Returns `404` if the economic operator does not exist in the shop. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide.",
-  "tags": [
-    "Shop Economic Operators"
-  ],
-  "parameters": [
-    {
-      "name": "shop_id",
-      "in": "path",
-      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-      "required": true,
-      "schema": {
-        "type": "integer",
-        "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
-        "format": "int64",
-        "minimum": 1
-      }
-    },
-    {
-      "name": "economic_operator_id",
-      "in": "path",
-      "description": "The unique numeric ID of an economic operator (a manufacturer or EU responsible person record) belonging to a shop, used for GPSR compliance.",
-      "required": true,
-      "schema": {
-        "type": "integer",
-        "description": "The unique numeric ID of an economic operator (a manufacturer or EU responsible person record) belonging to a shop, used for GPSR compliance.",
-        "format": "int64",
-        "minimum": 1
-      }
-    }
-  ],
-  "requestBody": {
-    "content": {
-      "application/x-www-form-urlencoded": {
-        "schema": {
-          "type": "object",
-          "properties": {
-            "operator_name": {
-              "type": "string",
-              "description": "The legal or trading name of the business or individual acting as economic operator, as it should be shown to buyers and market surveillance authorities. Required, cannot be blank. Maximum 50 characters."
-            },
-            "email": {
-              "type": "string",
-              "description": "The contact email address of the economic operator, where buyers and authorities can reach it about product safety. Required and must be a valid email address. Maximum 255 characters.",
-              "format": "email"
-            },
-            "first_line": {
-              "type": "string",
-              "description": "The first line of the economic operator's postal address (street and number). Required, cannot be blank. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan)."
-            },
-            "second_line": {
-              "type": "string",
-              "description": "The second line of the economic operator's postal address (apartment, suite, building). Optional. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan). Send `null` on update to clear it. Returned as `null` when not set.",
-              "nullable": true
-            },
-            "city": {
-              "type": "string",
-              "description": "The city or town of the economic operator's postal address. Required, cannot be blank. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan)."
-            },
-            "state": {
-              "type": "string",
-              "description": "The state, province, or region of the economic operator's postal address. Required if the `country_iso` requires a state; optional otherwise. Maximum 50 characters (95 in a few countries, such as India, Brazil, and Japan). See the [list of countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). On update, send `null` to clear it (not allowed for those countries). Returned as `null` when not set.",
-              "nullable": true
-            },
-            "zip": {
-              "type": "string",
-              "description": "The postal code of the economic operator's postal address. Required, cannot be blank."
-            },
-            "country_iso": {
-              "type": "string",
-              "description": "The ISO 3166-1 alpha-2 code of the country of the economic operator's postal address, for example `DE` or `FR`. Not case-sensitive on input; always returned in upper case. Required.",
-              "format": "ISO 3166-1 alpha-2"
-            },
-            "phone": {
-              "type": "string",
-              "description": "The contact phone number of the economic operator. Required, cannot be blank. May contain digits, spaces, and the characters ( ) . - + #. Phone number must be valid."
-            },
-            "phone_country_iso": {
-              "type": "string",
-              "description": "The ISO 3166-1 alpha-2 country code that `phone` belongs to, for example `DE`. Optional. Not case-sensitive on input; always returned in upper case.",
-              "format": "ISO 3166-1 alpha-2",
-              "nullable": true
-            },
-            "trademark_name": {
-              "type": "string",
-              "description": "The brand or trademark the economic operator trades under, when it differs from `operator_name`. Optional. Maximum 255 characters. Send `null` on update to clear it. Returned as `null` when not set.",
-              "nullable": true
-            }
-          }
-        }
-      }
-    }
-  },
-  "responses": {
-    "200": {
-      "description": "The updated economic operator.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ShopEconomicOperator"
-          }
-        }
-      }
-    },
-    "400": {
-      "description": "There was a problem with the request data. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "401": {
-      "description": "The request lacks valid authentication credentials. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "403": {
-      "description": "The request attempted to perform an operation it is not allowed to. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "404": {
-      "description": "A resource could not be found. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "500": {
-      "description": "The server encountered an internal error. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    }
-  },
-  "security": [
-    {
-      "api_key": [],
-      "oauth2": [
-        "listings_w"
-      ]
-    }
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_manufacturer_id",
-  "category": "encoding-or-content",
-  "operation": "createDraftListing",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the manufacturer, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_manufacturer_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted. The manufacturer may be located anywhere in the world. If you change `gpsr_manufacturer_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_manufacturer_type",
-  "category": "encoding-or-content",
-  "operation": "createDraftListing",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_responsible_person_id",
-  "category": "encoding-or-content",
-  "operation": "createDraftListing",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the EU responsible person, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_responsible_person_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted, and its address must be in the European Union. If you change `gpsr_responsible_person_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_responsible_person_type",
-  "category": "encoding-or-content",
-  "operation": "createDraftListing",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_safety_warnings",
-  "category": "encoding-or-content",
-  "operation": "createDraftListing",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Optional free-text safety warnings and safety information for the product regarding GPSR purposes, shown to buyers as product safety information on the listing page (for example age restrictions, choking hazards, or care and handling instructions). Maximum 102,400 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_serial_number",
-  "category": "encoding-or-content",
-  "operation": "createDraftListing",
-  "sdkMethod": null
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "An optional serial number, batch number, or lot identifier that lets the product be traced for GPSR purposes. Maximum 255 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
-
-## removed
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/featured_rank",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>{
-  "type": "integer",
-  "description": "The positive non-zero numeric position in the featured listings of the shop, with rank 1 listings appearing in the left-most position in featured listing on a shop's home page.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-After:
-<pre>null</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_manufacturer_id",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the manufacturer, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_manufacturer_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted. The manufacturer may be located anywhere in the world. If you change `gpsr_manufacturer_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_manufacturer_type",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_responsible_person_id",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "integer",
-  "description": "The `economic_operator_id` of the EU responsible person, from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints. Required when `gpsr_responsible_person_type` is `economic_operator`, and rejected when the type is anything else. The operator must belong to this shop and not be deleted, and its address must be in the European Union. If you change `gpsr_responsible_person_type` to `seller` without sending this field, the stored id is cleared for you.",
-  "format": "int64",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_responsible_person_type",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow.",
-  "nullable": true,
-  "enum": [
-    "seller",
-    "economic_operator"
-  ]
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_safety_warnings",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "Optional free-text safety warnings and safety information for the product regarding GPSR purposes, shown to buyers as product safety information on the listing page (for example age restrictions, choking hazards, or care and handling instructions). Maximum 102,400 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
-
-## added
-
-<pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_serial_number",
-  "category": "encoding-or-content",
-  "operation": "updateListing",
-  "sdkMethod": "updateListing"
-}</pre>
-
-Before:
-<pre>null</pre>
-
-After:
-<pre>{
-  "type": "string",
-  "description": "An optional serial number, batch number, or lot identifier that lets the product be traced for GPSR purposes. Maximum 255 characters. Send `null` to clear.",
-  "nullable": true
-}</pre>
+<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nUpdates an existing economic operator for a specific shop. Every field is optional and only the fields you send are changed. Send `null` for `trademark_name`, `second_line`, `state`, or `phone_country_iso` to clear it. `operator_name` can be at most 50 characters. `state` is required for [some countries](/documentation/tutorials/gpsr-economic-operators#countries-requiring-a-state). The change applies to every [listing](/documentation/reference#tag/ShopListing) that references this operator. Returns `404` if the economic operator does not exist in the shop. Returns `400` if `country_iso` would move an EU-based operator outside the European Union while it is the EU responsible person on any active listing. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for the full guide."</pre>
 
 ## changed
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}~1videos/post/description",
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_manufacturer_type/description",
   "category": "prose",
-  "operation": "uploadListingVideo",
+  "operation": "createDraftListing",
   "sdkMethod": null
 }</pre>
 
 Before:
-<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nUploads a new video for a listing, or associates an existing video with a specific listing. You must either provide the `video_id` of an existing video, or the name and binary file data for a video to upload. If providing a `video_id`, the video must already be associated with the same shop as the listing, but it does not need to be currently associated with the listing. By default, the endpoint handles single video uploads, but setting `is_multi_video` to true enables to link up to 2 videos to the same listing."</pre>
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
 
 After:
-<pre>"&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nUploads a new video for a listing, or associates an existing video with a specific listing. You must either provide the `video_id` of an existing video, or the name and binary file data for a video to upload. If providing a `video_id`, the video must already be associated with the same shop as the listing, but it does not need to be currently associated with the listing. It's important to consider there is a rate limiting to perform 10 uploads per listing per day."</pre>
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
 
 ## changed
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}~1videos/post/parameters",
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings/post/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_responsible_person_type/description",
+  "category": "prose",
+  "operation": "createDraftListing",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1featured/get/parameters",
   "category": "structural",
-  "operation": "uploadListingVideo",
+  "operation": "getFeaturedListingsByShop",
   "sdkMethod": null
 }</pre>
 
@@ -1356,25 +615,187 @@ Before:
     }
   },
   {
-    "name": "listing_id",
-    "in": "path",
-    "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
-    "required": true,
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
     "schema": {
       "type": "integer",
-      "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
+      "description": "The maximum number of results to return.",
       "format": "int64",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
     }
   },
   {
-    "name": "is_multi_video",
+    "name": "offset",
     "in": "query",
-    "description": "Indicates whether to handle multiple videos for the listing or maintain the former single video behavior.",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
     "required": false,
     "schema": {
       "type": "boolean",
-      "description": "Indicates whether to handle multiple videos for the listing or maintain the former single video behavior."
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_manufacturer_type/description",
+  "category": "prose",
+  "operation": "updateListing",
+  "sdkMethod": "updateListing"
+}</pre>
+
+Before:
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the manufacturer of this product is, for GPSR (EU General Product Safety Regulation) purposes. Either `seller` (your shop is the manufacturer) or `economic_operator` (a manufacturer record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_manufacturer_id`). `seller` is rejected when `who_made` is `someone_else`; use `economic_operator` for items made by a third party. Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}/patch/requestBody/content/application~1x-www-form-urlencoded/schema/properties/gpsr_responsible_person_type/description",
+  "category": "prose",
+  "operation": "updateListing",
+  "sdkMethod": "updateListing"
+}</pre>
+
+Before:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+After:
+<pre>"Who the EU responsible person for this product is, for GPSR purposes. Either `seller` (your shop; only valid when the shop's legal address, or the address on file, is in the European Union) or `economic_operator` (a record from the [Shop Economic Operators](/documentation/reference#tag/Shop-Economic-Operators) endpoints, identified by `gpsr_responsible_person_id`, which must have an address in the European Union). Send `null` to clear. Optional for now; it becomes required for listings from eligible traders that sell into the EU 60 days after these fields were announced. A shop is an eligible trader for physical listings when `is_eea_trader_for_physical_listings` is true on [getShop](/documentation/reference#operation/getShop). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility and the full flow."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}~1transactions/get/parameters",
+  "category": "structural",
+  "operation": "getShopReceiptTransactionsByListing",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "listing_id",
+    "in": "path",
+    "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [listing](/documentation/reference#tag/ShopListing) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
     }
   }
 ]</pre>
@@ -1404,15 +825,42 @@ After:
       "format": "int64",
       "minimum": 1
     }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
   }
 ]</pre>
 
 ## added
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1listings~1{listing_id}~1videos/post/responses/429",
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1policies~1return/post/responses/404",
   "category": "structural",
-  "operation": "uploadListingVideo",
+  "operation": "createShopReturnPolicy",
   "sdkMethod": null
 }</pre>
 
@@ -1421,7 +869,7 @@ Before:
 
 After:
 <pre>{
-  "description": "The request exceeded the valid number of uploaded videos per listing per day. See the error message for details.",
+  "description": "A resource could not be found. See the error message for details.",
   "content": {
     "application/json": {
       "schema": {
@@ -1431,83 +879,1227 @@ After:
   }
 }</pre>
 
-## removed
+## added
 
 <pre>{
-  "pointer": "/paths/~1v3~1application~1user~1addresses~1{user_address_id}/delete",
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1policies~1return~1{return_policy_id}/delete/responses/404",
   "category": "structural",
-  "operation": "deleteUserAddress",
+  "operation": "deleteShopReturnPolicy",
   "sdkMethod": null
 }</pre>
 
 Before:
+<pre>null</pre>
+
+After:
 <pre>{
-  "operationId": "deleteUserAddress",
-  "description": "&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;span class=\"wt-badge wt-badge--notificationPrimary wt-bg-slime-tint wt-mr-xs-2\"&gt;General Release&lt;/span&gt;&lt;a class=\"wt-text-link\" href=\"https://github.com/etsy/open-api/discussions\" target=\"_blank\" rel=\"noopener noreferrer\"&gt;Report bug&lt;/a&gt;&lt;/div&gt;&lt;div class=\"wt-display-flex-xs wt-align-items-center wt-mt-xs-2 wt-mb-xs-3\"&gt;&lt;p class=\"wt-text-body-01 banner-text\"&gt;This endpoint is ready for production use.&lt;/p&gt;&lt;/div&gt;\n\nOpen API V3 endpoint to delete a UserAddress for a User.",
-  "tags": [
-    "UserAddress"
-  ],
-  "parameters": [
-    {
-      "name": "user_address_id",
-      "in": "path",
-      "description": "The numeric ID of the user's address.",
-      "required": true,
+  "description": "A resource could not be found. See the error message for details.",
+  "content": {
+    "application/json": {
       "schema": {
+        "$ref": "#/components/schemas/ErrorSchema"
+      }
+    }
+  }
+}</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1policies~1return~1{return_policy_id}~1listings/get/parameters",
+  "category": "structural",
+  "operation": "getListingsByShopReturnPolicy",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "return_policy_id",
+    "in": "path",
+    "description": "The numeric ID of the [Return Policy](/documentation/reference#operation/getShopReturnPolicies).",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID of the [Return Policy](/documentation/reference#operation/getShopReturnPolicies).",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "return_policy_id",
+    "in": "path",
+    "description": "The numeric ID of the [Return Policy](/documentation/reference#operation/getShopReturnPolicies).",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID of the [Return Policy](/documentation/reference#operation/getShopReturnPolicies).",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts/get/parameters",
+  "category": "structural",
+  "operation": "getShopReceipts",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "min_created",
+    "in": "query",
+    "description": "The earliest unix timestamp for when a record was created.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The earliest unix timestamp for when a record was created.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "max_created",
+    "in": "query",
+    "description": "The latest unix timestamp for when a record was created.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The latest unix timestamp for when a record was created.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "min_last_modified",
+    "in": "query",
+    "description": "The earliest unix timestamp for when a record last changed.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The earliest unix timestamp for when a record last changed.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "max_last_modified",
+    "in": "query",
+    "description": "The latest unix timestamp for when a record last changed.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The latest unix timestamp for when a record last changed.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "sort_on",
+    "in": "query",
+    "description": "The value to sort a search result of listings on.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The value to sort a search result of listings on.",
+      "enum": [
+        "created",
+        "updated",
+        "receipt_id"
+      ],
+      "default": "created"
+    }
+  },
+  {
+    "name": "sort_order",
+    "in": "query",
+    "description": "The ascending(up) or descending(down) order to sort receipts by.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The ascending(up) or descending(down) order to sort receipts by.",
+      "enum": [
+        "asc",
+        "ascending",
+        "desc",
+        "descending",
+        "up",
+        "down"
+      ],
+      "default": "desc"
+    }
+  },
+  {
+    "name": "was_paid",
+    "in": "query",
+    "description": "When `true`, returns receipts where the seller has received payment for the receipt. When `false`, returns receipts where payment has not been received.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, returns receipts where the seller has received payment for the receipt. When `false`, returns receipts where payment has not been received.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "was_shipped",
+    "in": "query",
+    "description": "When `true`, returns receipts where the seller shipped the product(s) in this receipt. When `false`, returns receipts where shipment has not been set.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, returns receipts where the seller shipped the product(s) in this receipt. When `false`, returns receipts where shipment has not been set.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "was_delivered",
+    "in": "query",
+    "description": "When `true`, returns receipts that have been marked as delivered. When `false`, returns receipts where shipment has not been marked as delivered.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, returns receipts that have been marked as delivered. When `false`, returns receipts where shipment has not been marked as delivered.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "was_canceled",
+    "in": "query",
+    "description": "When `true`, the endpoint will only return the canceled receipts. When `false`, the endpoint will only return non-canceled receipts.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, the endpoint will only return the canceled receipts. When `false`, the endpoint will only return non-canceled receipts.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "min_created",
+    "in": "query",
+    "description": "The earliest unix timestamp for when a record was created.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The earliest unix timestamp for when a record was created.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "max_created",
+    "in": "query",
+    "description": "The latest unix timestamp for when a record was created.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The latest unix timestamp for when a record was created.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "min_last_modified",
+    "in": "query",
+    "description": "The earliest unix timestamp for when a record last changed.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The earliest unix timestamp for when a record last changed.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "max_last_modified",
+    "in": "query",
+    "description": "The latest unix timestamp for when a record last changed.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The latest unix timestamp for when a record last changed.",
+      "format": "int64",
+      "minimum": 946684800,
+      "default": null
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "sort_on",
+    "in": "query",
+    "description": "The value to sort a search result of listings on.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The value to sort a search result of listings on.",
+      "enum": [
+        "created",
+        "updated",
+        "receipt_id"
+      ],
+      "default": "created"
+    }
+  },
+  {
+    "name": "sort_order",
+    "in": "query",
+    "description": "The ascending(up) or descending(down) order to sort receipts by.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The ascending(up) or descending(down) order to sort receipts by.",
+      "enum": [
+        "asc",
+        "ascending",
+        "desc",
+        "descending",
+        "up",
+        "down"
+      ],
+      "default": "desc"
+    }
+  },
+  {
+    "name": "was_paid",
+    "in": "query",
+    "description": "When `true`, returns receipts where the seller has received payment for the receipt. When `false`, returns receipts where payment has not been received.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, returns receipts where the seller has received payment for the receipt. When `false`, returns receipts where payment has not been received.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "was_shipped",
+    "in": "query",
+    "description": "When `true`, returns receipts where the seller shipped the product(s) in this receipt. When `false`, returns receipts where shipment has not been set.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, returns receipts where the seller shipped the product(s) in this receipt. When `false`, returns receipts where shipment has not been set.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "was_delivered",
+    "in": "query",
+    "description": "When `true`, returns receipts that have been marked as delivered. When `false`, returns receipts where shipment has not been marked as delivered.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, returns receipts that have been marked as delivered. When `false`, returns receipts where shipment has not been marked as delivered.",
+      "nullable": true
+    }
+  },
+  {
+    "name": "was_canceled",
+    "in": "query",
+    "description": "When `true`, the endpoint will only return the canceled receipts. When `false`, the endpoint will only return non-canceled receipts.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "When `true`, the endpoint will only return the canceled receipts. When `false`, the endpoint will only return non-canceled receipts.",
+      "nullable": true
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts~1{receipt_id}/get/parameters",
+  "category": "structural",
+  "operation": "getShopReceipt",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts~1{receipt_id}/put/parameters",
+  "category": "structural",
+  "operation": "updateShopReceipt",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts~1{receipt_id}~1listings/get/parameters",
+  "category": "structural",
+  "operation": "getListingsByShopReceipt",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts~1{receipt_id}~1tracking/post/parameters",
+  "category": "structural",
+  "operation": "createReceiptShipment",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The receipt to submit tracking for.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The receipt to submit tracking for.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The receipt to submit tracking for.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The receipt to submit tracking for.",
+      "format": "int64",
+      "minimum": 1
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts~1{receipt_id}~1tracking/post/requestBody/content/application~1json/schema/properties/revenue_eligibility/description",
+  "category": "prose",
+  "operation": "createReceiptShipment",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>"A flag indicating if the shipment is tied to a revenue share agreement between Etsy and the vendor."</pre>
+
+After:
+<pre>"A flag indicating if the shipment is tied to a revenue share agreement between Etsy and the vendor. Accepted values are \"1\" for true and \"0\" for false."</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1receipts~1{receipt_id}~1transactions/get/parameters",
+  "category": "structural",
+  "operation": "getShopReceiptTransactionsByReceipt",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "receipt_id",
+    "in": "path",
+    "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The numeric ID for the [receipt](/documentation/reference#tag/Shop-Receipt) associated to this transaction.",
+      "format": "int64",
+      "minimum": 1
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1shop-sections~1listings/get/parameters",
+  "category": "structural",
+  "operation": "getListingsByShopSectionId",
+  "sdkMethod": null
+}</pre>
+
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "shop_section_ids",
+    "in": "query",
+    "description": "A list of numeric IDS for all sections in a specific Etsy shop.",
+    "required": true,
+    "schema": {
+      "type": "array",
+      "description": "A list of numeric IDS for all sections in a specific Etsy shop.",
+      "items": {
         "type": "integer",
-        "description": "The numeric ID of the user's address.",
         "format": "int64",
         "minimum": 1
       }
     }
-  ],
-  "responses": {
-    "204": {
-      "description": "The User Address resource was correctly deleted"
-    },
-    "400": {
-      "description": "There was a problem with the request data. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "401": {
-      "description": "The request lacks valid authentication credentials. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
-      }
-    },
-    "500": {
-      "description": "The server encountered an internal error. See the error message for details.",
-      "content": {
-        "application/json": {
-          "schema": {
-            "$ref": "#/components/schemas/ErrorSchema"
-          }
-        }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "sort_on",
+    "in": "query",
+    "description": "The value to sort a search result of listings on. NOTES: a) `sort_on` only works when combined with one of the search options (keywords, region, etc.). b) when using `score` the returned results will always be in _descending_ order, regardless of the `sort_order` parameter.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The value to sort a search result of listings on. NOTES: a) `sort_on` only works when combined with one of the search options (keywords, region, etc.). b) when using `score` the returned results will always be in _descending_ order, regardless of the `sort_order` parameter.",
+      "enum": [
+        "created",
+        "price",
+        "updated",
+        "score"
+      ],
+      "default": "created"
+    }
+  },
+  {
+    "name": "sort_order",
+    "in": "query",
+    "description": "The ascending(up) or descending(down) order to sort listings by. NOTE: sort_order only works when combined with one of the search options (keywords, region, etc.).",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The ascending(up) or descending(down) order to sort listings by. NOTE: sort_order only works when combined with one of the search options (keywords, region, etc.).",
+      "enum": [
+        "asc",
+        "ascending",
+        "desc",
+        "descending",
+        "up",
+        "down"
+      ],
+      "default": "desc"
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter is needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter is needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
+After:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "shop_section_ids",
+    "in": "query",
+    "description": "A list of numeric IDS for all sections in a specific Etsy shop.",
+    "required": true,
+    "schema": {
+      "type": "array",
+      "description": "A list of numeric IDS for all sections in a specific Etsy shop.",
+      "items": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
       }
     }
   },
-  "security": [
-    {
-      "api_key": [],
-      "oauth2": [
-        "address_r"
-      ]
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
     }
-  ]
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "sort_on",
+    "in": "query",
+    "description": "The value to sort a search result of listings on. NOTES: a) `sort_on` only works when combined with one of the search options (keywords, region, etc.). b) when using `score` the returned results will always be in _descending_ order, regardless of the `sort_order` parameter.",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The value to sort a search result of listings on. NOTES: a) `sort_on` only works when combined with one of the search options (keywords, region, etc.). b) when using `score` the returned results will always be in _descending_ order, regardless of the `sort_order` parameter.",
+      "enum": [
+        "created",
+        "price",
+        "updated",
+        "score"
+      ],
+      "default": "created"
+    }
+  },
+  {
+    "name": "sort_order",
+    "in": "query",
+    "description": "The ascending(up) or descending(down) order to sort listings by. NOTE: sort_order only works when combined with one of the search options (keywords, region, etc.).",
+    "required": false,
+    "schema": {
+      "type": "string",
+      "description": "The ascending(up) or descending(down) order to sort listings by. NOTE: sort_order only works when combined with one of the search options (keywords, region, etc.).",
+      "enum": [
+        "asc",
+        "ascending",
+        "desc",
+        "descending",
+        "up",
+        "down"
+      ],
+      "default": "desc"
+    }
+  }
+]</pre>
+
+## changed
+
+<pre>{
+  "pointer": "/paths/~1v3~1application~1shops~1{shop_id}~1transactions/get/parameters",
+  "category": "structural",
+  "operation": "getShopReceiptTransactionsByShop",
+  "sdkMethod": null
 }</pre>
 
+Before:
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  },
+  {
+    "name": "legacy",
+    "in": "query",
+    "description": "This parameter needed to enable new parameters and response values related to processing profiles.",
+    "required": false,
+    "schema": {
+      "type": "boolean",
+      "description": "This parameter needed to enable new parameters and response values related to processing profiles."
+    }
+  }
+]</pre>
+
 After:
-<pre>null</pre>
+<pre>[
+  {
+    "name": "shop_id",
+    "in": "path",
+    "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+    "required": true,
+    "schema": {
+      "type": "integer",
+      "description": "The unique positive non-zero numeric ID for an Etsy Shop.",
+      "format": "int64",
+      "minimum": 1
+    }
+  },
+  {
+    "name": "limit",
+    "in": "query",
+    "description": "The maximum number of results to return.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The maximum number of results to return.",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 25
+    }
+  },
+  {
+    "name": "offset",
+    "in": "query",
+    "description": "The number of records to skip before selecting the first result.",
+    "required": false,
+    "schema": {
+      "type": "integer",
+      "description": "The number of records to skip before selecting the first result.",
+      "format": "int64",
+      "minimum": 0,
+      "default": 0
+    }
+  }
+]</pre>
 
 ## changed
 
@@ -1555,6 +2147,10 @@ Before:
   },
   {
     "name": "Shop HolidayPreferences"
+  },
+  {
+    "name": "Shop Economic Operators",
+    "description": "Economic operators are used to identify the manufacturer and EU responsible person records that the EU General Product Safety Regulation (GPSR) asks sellers to attach to the products they sell to EU buyers. Create them with these endpoints, then reference them from [listings](/documentation/reference#tag/ShopListing) through the `gpsr_*` fields on [createDraftListing](/documentation/reference#operation/createDraftListing) and [updateListing](/documentation/reference#operation/updateListing). See the [GPSR Economic Operators Tutorial](/documentation/tutorials/gpsr-economic-operators) for eligibility, the enforcement timeline, validation rules, and examples."
   },
   {
     "name": "SellerTaxonomy"
@@ -1676,9 +2272,6 @@ After:
     "name": "ShopListing Inventory"
   },
   {
-    "name": "ShopListing Offering"
-  },
-  {
     "name": "ShopListing Product"
   },
   {
@@ -1695,7 +2288,7 @@ After:
 ## changed
 
 <pre>{
-  "pointer": "/x-tagGroups/6/tags",
+  "pointer": "/x-tagGroups/0/tags",
   "category": "structural",
   "operation": null,
   "sdkMethod": null
@@ -1703,17 +2296,33 @@ After:
 
 Before:
 <pre>[
-  "Shop",
-  "Shop ProductionPartner",
-  "Shop Section"
+  "BuyerTaxonomy",
+  "SellerTaxonomy",
+  "ShopListing",
+  "ShopListing File",
+  "ShopListing Image",
+  "ShopListing Inventory",
+  "ShopListing Offering",
+  "ShopListing Personalization",
+  "ShopListing Product",
+  "ShopListing Translation",
+  "ShopListing VariationImage",
+  "ShopListing Video"
 ]</pre>
 
 After:
 <pre>[
-  "Shop",
-  "Shop Economic Operators",
-  "Shop ProductionPartner",
-  "Shop Section"
+  "BuyerTaxonomy",
+  "SellerTaxonomy",
+  "ShopListing",
+  "ShopListing File",
+  "ShopListing Image",
+  "ShopListing Inventory",
+  "ShopListing Personalization",
+  "ShopListing Product",
+  "ShopListing Translation",
+  "ShopListing VariationImage",
+  "ShopListing Video"
 ]</pre>
 
 ## Unmapped operations
@@ -1808,11 +2417,6 @@ After:
     "path": "/v3/application/listings/{listing_id}/inventory/products/{product_id}",
     "method": "get",
     "operationId": "getListingProduct"
-  },
-  {
-    "path": "/v3/application/listings/{listing_id}/products/{product_id}/offerings/{product_offering_id}",
-    "method": "get",
-    "operationId": "getListingOffering"
   },
   {
     "path": "/v3/application/listings/batch",
