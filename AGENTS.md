@@ -1,9 +1,9 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=08a00bd5a1e4d25b1ed97e504d2728d99be35cd95076657b1a8ba75df5560410 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=a97bf18bbb326d057f5288849dce9faf4f3a9e20ab483f73b9dd0f792cf3d534 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
-Henry's decisions, 9 Nov to 13 Dec 2026. A repository may add stricter rules but never contradict these; fix any contradiction you find.
+Henry's decisions, 9 Nov to 13 Dec 2026. A repository may add stricter rules, and may relax one only where it cites Henry's own dated decision to do so; fix any other contradiction you find.
 
 ### Decision rights
 
@@ -34,6 +34,7 @@ Henry's decisions, 9 Nov to 13 Dec 2026. A repository may add stricter rules but
 ### Verification
 
 - Done means an agent checked the result where it lives and said what it saw. A person saying "done" only tells you where to look.
+- Run relevant checks that are available locally and batch related fixes where practical. Push sooner when you need hosted CI, a reviewable checkpoint, or a handoff. Required checks still apply.
 - Merge your own PR (squash) once CI passes and every review comment is answered, unless this repository requires more.
 
 ### Working

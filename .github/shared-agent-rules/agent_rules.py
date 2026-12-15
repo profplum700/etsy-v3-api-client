@@ -411,7 +411,11 @@ def _may_reach_pool_6(runs_on: str) -> bool:
     labels = runs_on.split("labels:", 1)[1] if "labels:" in runs_on else runs_on
     if "group:" in runs_on and "labels:" not in runs_on:
         return True
-    return [token.lower() for token in re.findall(r"[A-Za-z0-9_.-]+", labels.split("group:", 1)[0])] == ["light"]
+    # A token starts with a letter, digit or underscore, so a block list's "- " or a folded ">-" marker is not read as a
+    # label, and an "&anchor" name is dropped first.
+    labels = re.sub(r"&[^\s\[\]{},]+", " ", labels.split("group:", 1)[0])
+    tokens = re.findall(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", labels)
+    return {token.lower() for token in tokens} == {"light"}  # [light, light] still asks for light alone
 
 
 def read_config(repo: Path) -> dict | str:
