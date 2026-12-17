@@ -1,6 +1,6 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=dfb789143425ff620c6cd4ba652e27f7a0f57a17d7d120aab87e2970f450d524 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=39b20feed29fa6499526cb87d1489e39fd6fdf11324d79759c7f2efdea8edd6a generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
 Henry's decisions, 9 Nov to 16 Dec 2026. A repository may add stricter rules, and may relax one only where it cites Henry's own dated decision to do so; fix any other contradiction you find.
@@ -25,7 +25,7 @@ Henry's decisions, 9 Nov to 16 Dec 2026. A repository may add stricter rules, an
 - Agents own the task list: close, cancel and dedupe with the reason, file follow-ups, and finish any idle PR or lapsed claim.
 - Before your session ends, merge, close with the reason, or hand over in a task each PR you opened.
 - When a permission, token, connector or host refuses you, file one task for the missing capability, blocking the work it stops. Fix it yourself if you can; it reaches Henry only when only he can.
-- The exception is a repository the task already names in its `repo` field. When your session lacks it, comment on the task, leave it ready and file no blocker: a blocker would hide the task from sessions that have the repository (Henry, 16 Dec 2026). Every other refusal still gets its task.
+- The exception is a task whose `repo` field names a repository your session does not have and still cannot attach after trying. Comment that your session lacks it, unless a comment already says that, release any claim so the task is ready again, and file no task for the missing repository: a blocker would hide the task from sessions that have the repository (Henry, 16 Dec 2026). Every other refusal still gets its task, such as a refused push, token or permission on a repository your session has.
 
 ### Shared features
 
