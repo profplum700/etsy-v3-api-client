@@ -1,9 +1,9 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=a97bf18bbb326d057f5288849dce9faf4f3a9e20ab483f73b9dd0f792cf3d534 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=dfb789143425ff620c6cd4ba652e27f7a0f57a17d7d120aab87e2970f450d524 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
-Henry's decisions, 9 Nov to 13 Dec 2026. A repository may add stricter rules, and may relax one only where it cites Henry's own dated decision to do so; fix any other contradiction you find.
+Henry's decisions, 9 Nov to 16 Dec 2026. A repository may add stricter rules, and may relax one only where it cites Henry's own dated decision to do so; fix any other contradiction you find.
 
 ### Decision rights
 
@@ -25,6 +25,7 @@ Henry's decisions, 9 Nov to 13 Dec 2026. A repository may add stricter rules, an
 - Agents own the task list: close, cancel and dedupe with the reason, file follow-ups, and finish any idle PR or lapsed claim.
 - Before your session ends, merge, close with the reason, or hand over in a task each PR you opened.
 - When a permission, token, connector or host refuses you, file one task for the missing capability, blocking the work it stops. Fix it yourself if you can; it reaches Henry only when only he can.
+- The exception is a repository the task already names in its `repo` field. When your session lacks it, comment on the task, leave it ready and file no blocker: a blocker would hide the task from sessions that have the repository (Henry, 16 Dec 2026). Every other refusal still gets its task.
 
 ### Shared features
 
