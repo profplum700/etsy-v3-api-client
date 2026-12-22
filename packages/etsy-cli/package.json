@@ -56,20 +56,20 @@
   },
   "dependencies": {
     "@profplum700/etsy-v3-api-client": "workspace:^4.1.0",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "chalk": "^6.0.1",
     "ora": "^9.4.1",
-    "inquirer": "^14.2.3",
-    "table": "^6.9.0"
+    "inquirer": "^14.3.1",
+    "table": "^6.10.2"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^29.0.3",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-typescript": "^12.3.0",
+    "@rollup/plugin-typescript": "^12.3.1",
     "@types/inquirer": "^9.0.7",
-    "@types/node": "^26.6.2",
-    "rollup": "^4.63.1",
+    "@types/node": "^26.6.11",
+    "rollup": "^4.68.9",
     "rollup-plugin-dts": "^6.5.1",
     "rollup-plugin-preserve-shebang": "^1.0.1",
     "typescript": "^5.9.3"
