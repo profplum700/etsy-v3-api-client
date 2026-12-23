@@ -18,6 +18,10 @@ Commands:
 
 The copy that sync writes into a repository's .github/ only supports `check --sealed`.
 
+AGENTS.md size (every form of `check`, the shared block included):
+  - AGENTS.md is no larger than 32,768 bytes (32 KiB). Some agent platforms read no further by default and drop the rest
+    without saying so, so a longer file has rules those agents never see (hpd/618).
+
 AGENTS.md checks (local `check`, outside the shared block):
   - `until <date>` and `TODO(<date>)` with a date that has passed. Delete or update the line.
   - Backticked repository paths (a file with an extension, no wildcards or placeholders)
@@ -89,6 +93,8 @@ TODO_RE = re.compile(r"TODO\((\d{4})-(\d{2})-(\d{2})\)")
 CODE_RE = re.compile(r"`([^`\n]+)`")
 FILE_PATH_RE = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]{1,5}")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+# 32 KiB, the smallest default cap on instruction files among the platforms we use. It counts bytes, not characters.
+AGENTS_MD_MAX_BYTES = 32768
 ARTIFACT_MAX_DAYS = 7
 UPLOAD_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?actions/upload-artifact@")
 RETENTION_RE = re.compile(r"^\s*retention-days:\s*['\"]?(\d+)['\"]?\s*(?:#.*)?$", re.M)
@@ -188,6 +194,16 @@ def problems_for(
             if path in files and files[path] != want:
                 found.append(f"{path} is missing or differs from what sync writes; {SYNC_HINT}")
     return found
+
+
+def size_problems(size: int) -> list[str]:
+    """size is the whole AGENTS.md in bytes as stored, shared block and line endings included."""
+    if size <= AGENTS_MD_MAX_BYTES:
+        return []
+    return [
+        f"AGENTS.md is {size:,} bytes, {size - AGENTS_MD_MAX_BYTES:,} over the {AGENTS_MD_MAX_BYTES:,}-byte limit. Some agents "
+        "read no further, so they never see its end. Move detail into docs or a skill and leave the rule and a pointer."
+    ]
 
 
 def parse_until(match: re.Match) -> datetime.date | None:
@@ -463,6 +479,8 @@ def check_local(repo: Path, sealed: bool) -> list[str]:
         config,
     )
     if agents_md is not None:
+        # The file's own bytes: read_local turns CRLF into LF, which would undercount.
+        found += size_problems((repo / "AGENTS.md").stat().st_size)
         if isinstance(config, str):
             found.append(config)
         else:
@@ -499,7 +517,9 @@ def check_remote(repo: str) -> list[str]:
         config = {}
     files = {rel: gh_file(repo, rel) for rel in generated_files(config)}
     claude_md_exists = gh_contents(repo, "CLAUDE.md", ".path") is not None
-    return problems_for(gh_file(repo, "AGENTS.md"), claude_md_exists, canonical_body(), files, config)
+    agents_md = gh_file(repo, "AGENTS.md")
+    found = problems_for(agents_md, claude_md_exists, canonical_body(), files, config)
+    return found + size_problems(len((agents_md or "").encode("utf-8")))
 
 
 def cmd_render(args) -> int:
