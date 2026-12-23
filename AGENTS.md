@@ -1,6 +1,6 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=0c5718a79115827a024c32b40c3f27784d713b68cbf450a4e1363b6ed92a06be generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=c921555f5f20597845840383f9ed6150e95f0399f4cc96d12471899d57b65aca generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
 Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add technical steps (tests, timing, backups), but may add a wait for Henry or relax a rule only where it cites his own dated decision; fix any other contradiction you find. A client project's own approval rules stand (Henry, 23 Dec 2026).
@@ -15,6 +15,7 @@ Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add t
 - A short planned restart of an internal tool counts as undoable; one customers would notice, or with no tested way back, waits for Henry.
 - Only Henry changes what waits for him.
 - When you need Henry, file one ask with your recommendation, the default and its date, then carry on. On taste, build your pick and show the others.
+- Email Henry only when something is urgent, only he can act and Telegram cannot carry it; start the subject `[Needs you]`. Useful news goes in the daily digest; drop the rest (Henry, 22 Dec 2026).
 - Propose business and project direction yourself, as tasks for Henry. On a client's project every suggestion goes to Henry first; agents never contact the client.
 - Before adding a gate, monitor or approval step, name the failure it prevents and its cost. Prefer removing one.
 
@@ -30,7 +31,7 @@ Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add t
 - Agents own the task list: close, cancel and dedupe with the reason, file follow-ups, and finish any idle PR or lapsed claim.
 - Before your session ends, merge, close with the reason, or hand over in a task each PR you opened.
 - When a permission, token, connector or host refuses you, file one task for the missing capability, blocking the work it stops. Fix it yourself if you can; it reaches Henry only when only he can.
-- The exception is a task whose `repo` field names a repository your session does not have and still cannot attach after trying. Comment that your session lacks it, unless a comment already says that, release any claim so the task is ready again, and file no task for the missing repository: a blocker would hide the task from sessions that have the repository (Henry, 16 Dec 2026). Every other refusal still gets its task, such as a refused push, token or permission on a repository your session has.
+- Exception: a task's `repo` names one your session lacks and, after trying, cannot attach. Comment that, unless one does, release any claim, and file no task for the repository: a blocker would hide the task from sessions that have it (Henry, 16 Dec 2026). Any other refusal still gets its task.
 
 ### Shared features
 
@@ -46,6 +47,7 @@ Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add t
 ### Working
 
 - Secrets live in Infisical EU (eu.infisical.com); the `hpd-secrets` skill says how. Keep them out of code, logs and task text.
+- Keep files made for a business (videos, images, reports) in a private bucket in its own Supabase Storage, even if published; review videos go where `hpd-tasks` puts them. A vendor's is never the only copy (Henry, 17 Dec 2026).
 - After a restart, re-check git, PRs and the task before reporting progress.
 - On public surfaces, name the acting agent and call the owner `profplum700`.
 <!-- END:shared-agent-rules -->

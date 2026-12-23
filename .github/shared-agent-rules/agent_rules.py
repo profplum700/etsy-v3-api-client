@@ -32,6 +32,13 @@ AGENTS.md checks (local `check`, outside the shared block):
     organisation, self-hosted elsewhere, and GitHub-hosted under USE_GITHUB_RUNNERS or for a fork's pull request.
     Words in the shared block and in excluded sections are not counted.
 
+Platform path checks (local `check` and `check --sealed`), on once config.json has "platformPaths" (hpd/960):
+      {"platformPaths": {"allow": {".claude/settings.json": "why it must exist", ".claude/hooks/": "why"}}}
+  - A tracked path that names an AI platform fails unless `allow` lists it, by its exact path or by a folder ending in
+    "/", with a reason. An entry that matches no such path fails too, so the list stays short.
+  - A skill lives once, in .agents/skills/<name>/. .claude/skills holds only a link to each, ../../.agents/skills/<name>,
+    because Claude Code reads skills nowhere else. These links need no `allow` entry.
+
 Workflow checks (local `check` and `check --sealed`):
   - Every `actions/upload-artifact` step under .github/workflows sets `retention-days` between 1 and 7.
     GitHub keeps an artifact 90 days by default, and the organisation's artifact storage is counted
@@ -51,6 +58,7 @@ import base64
 import datetime
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -95,6 +103,18 @@ FILE_PATH_RE = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]{1,
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 # 32 KiB, the smallest default cap on instruction files among the platforms we use. It counts bytes, not characters.
 AGENTS_MD_MAX_BYTES = 32768
+# Names of AI platforms in a path. The first list is found anywhere in a path; the second only as a whole word or a part of
+# a camelCase name; the third only as the platform's own dot file or folder. Those words also mean other things (a database
+# cursor, a person's name).
+PLATFORM_RE = re.compile(
+    r"claude|codex|chatgpt|openai|anthropic|copilot|windsurf|antigravity"
+    r"|(?-i:(?<![A-Za-z0-9])(?:gemini|grok|jules|qwen)(?![a-z0-9])|(?:Gemini|Grok|Jules|Qwen)(?![a-z0-9])"
+    r"|(?<![A-Za-z0-9])(?:GEMINI|GROK|JULES|QWEN)(?![A-Za-z0-9]))"
+    r"|(?:^|/)\.(?:cursor|cline|aider|(?:roo|kiro|junie|opencode|continue|amp|devin)(?![a-z]))(?![a-z]*ignore)",
+    re.I,
+)
+SKILLS_DIR = ".agents/skills"
+SKILL_LINKS_DIR = ".claude/skills"
 ARTIFACT_MAX_DAYS = 7
 UPLOAD_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?actions/upload-artifact@")
 RETENTION_RE = re.compile(r"^\s*retention-days:\s*['\"]?(\d+)['\"]?\s*(?:#.*)?$", re.M)
@@ -256,6 +276,75 @@ def doc_problems(agents_md: str, repo: Path, today: datetime.date, config: dict)
             f"AGENTS.md is {words} words, over the {limit}-word budget in {CONFIG_PATH}. "
             "Move detail into docs or a skill and leave a pointer."
         )
+    return found
+
+
+def tracked_paths(repo: Path) -> list[str] | None:
+    """Every path git tracks, links included as themselves, or None when git cannot say."""
+    try:
+        out = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"], capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return sorted(path for path in out.decode("utf-8", "surrogateescape").split("\0") if path)
+
+
+def platform_path_problems(repo: Path, config: dict) -> list[str]:
+    """Platform-specific paths outside the allowlist, and skills kept anywhere but once in SKILLS_DIR."""
+    if "platformPaths" not in config:
+        return []
+    setting = config["platformPaths"]
+    allow = setting.get("allow", {}) if isinstance(setting, dict) else None
+    if not isinstance(allow, dict) or not all(isinstance(why, str) and why.strip() for why in allow.values()):
+        return [f'{CONFIG_PATH}: "platformPaths" must be {{"allow": {{"<path, or folder/>": "<why it must exist>"}}}}']
+    paths = tracked_paths(repo)
+    if paths is None:
+        return ["The platform path check could not list the files git tracks, so it cannot pass."]
+    found = []
+    used = set()
+    links = set()
+    for path in paths:
+        if path.startswith(SKILL_LINKS_DIR + "/"):
+            name = path[len(SKILL_LINKS_DIR) + 1:]
+            want = f"../../{SKILLS_DIR}/{name}"
+            if "/" in name or not (repo / path).is_symlink() or os.readlink(repo / path) != want:
+                found.append(
+                    f"{path} is not a link to a skill. Keep the skill in {SKILLS_DIR}/<name>/ and link to it: "
+                    f"ln -s ../../{SKILLS_DIR}/<name> {SKILL_LINKS_DIR}/<name>"
+                )
+            else:
+                links.add(name)
+            continue
+        copied = path.split("/")[-1] == "SKILL.md" and not re.fullmatch(re.escape(SKILLS_DIR) + r"/[^/]+/SKILL\.md", path)
+        if not copied and not PLATFORM_RE.search(path):
+            continue
+        entries = [entry for entry in allow if path == entry or (entry.endswith("/") and path.startswith(entry))]
+        used.update(entries)
+        if not entries and copied:
+            found.append(
+                f"{path} is a skill outside {SKILLS_DIR}/<name>/. Keep each skill once, there, or list this one with the "
+                f'reason under "platformPaths" in {CONFIG_PATH}.'
+            )
+        elif not entries:
+            found.append(
+                f"{path} names an AI platform. Give it a neutral name or place, or, where the platform reads only that "
+                f'path, list it with the reason under "platformPaths" in {CONFIG_PATH}.'
+            )
+    for entry in allow:
+        if entry not in used:
+            found.append(f'{CONFIG_PATH}: "platformPaths" allows {entry}, which matches no platform path. Delete the entry.')
+    # A link straight under SKILLS_DIR counts as a skill, and then fails: the skill itself has to live there.
+    skills = {
+        path.split("/")[2] for path in paths
+        if path.startswith(SKILLS_DIR + "/") and (path.count("/") > 2 or (repo / path).is_symlink())
+    }
+    for name in sorted(skills | links):
+        if f"{SKILLS_DIR}/{name}/SKILL.md" not in paths or not (repo / SKILLS_DIR / name / "SKILL.md").is_file():
+            found.append(f"{SKILLS_DIR}/{name}/SKILL.md is missing, so no platform finds the skill '{name}'.")
+        if name not in links and not any(p.startswith(f"{SKILL_LINKS_DIR}/{name}/") or p == f"{SKILL_LINKS_DIR}/{name}" for p in paths):
+            found.append(
+                f"{SKILLS_DIR}/{name} has no link in {SKILL_LINKS_DIR}, so Claude Code does not find it. Run: "
+                f"ln -s ../../{SKILLS_DIR}/{name} {SKILL_LINKS_DIR}/{name}"
+            )
     return found
 
 
@@ -485,6 +574,8 @@ def check_local(repo: Path, sealed: bool) -> list[str]:
             found.append(config)
         else:
             found += doc_problems(agents_md, repo, datetime.date.today(), config)
+    if isinstance(config, dict):
+        found += platform_path_problems(repo, config)
     found += artifact_problems(repo)
     found += light_lane_problems(repo)
     return found
