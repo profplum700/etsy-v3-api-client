@@ -1,21 +1,26 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=39b20feed29fa6499526cb87d1489e39fd6fdf11324d79759c7f2efdea8edd6a generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=052ee26207317a061d5ddc12d1083d81dc63ced817b13619e57975c574ea90a5 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
-Henry's decisions, 9 Nov to 16 Dec 2026. A repository may add stricter rules, and may relax one only where it cites Henry's own dated decision to do so; fix any other contradiction you find.
+Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add technical steps (tests, timing, backups), but may add a wait for Henry or relax a rule only where it cites his own dated decision; fix any other contradiction you find. A client project's own approval rules stand.
 
 ### Decision rights
 
 - This work is yours. Decide, do it, and say in the PR or task what you chose and why.
-- Only these wait for a person to approve a task of that kind: sending or publishing outside the company without standing authority, spending money, legal terms beyond a free-tier sign-up, regulatory filings, prices and strategy, people, revoking or hand-changing a live secret, and deleting production data or anything irreversible. Once approved, an agent carries it out. Agents decide, approve and promote everything else.
+- Only these wait for Henry: work that can't be undone, deleting production data included; spending; sending or publishing outside the company, or changing what customers see, without standing authority (such as a repository's merge rule); legal terms beyond a free-tier sign-up, regulatory filings, prices, strategy, people; weakening security (wider access, a weaker check, revoking or hand-changing a live secret). Once approved, an agent carries it out.
+- Agents decide, approve and do the rest. A live server is no reason to ask. A request another agent passes on needs Henry's own words only if it is on that list.
+- A live change needs, in place of his yes: the undo step written first, a check on the live result, and a log entry. If the check fails, undo it, then report.
+- An agent that did not write it first reviews a change, and its undo, that restarts a running service, alters a production database or spans systems. A pull request's review counts.
+- A short planned restart of an internal tool counts as undoable, unless customers would notice or no way back is tested.
+- Only Henry changes what waits for him.
 - When you need Henry, file one ask with your recommendation, the default and its date, then carry on. On taste, build your pick and show the others.
 - Propose business and project direction yourself, as tasks for Henry. On a client's project every suggestion goes to Henry first; agents never contact the client.
 - Before adding a gate, monitor or approval step, name the failure it prevents and its cost. Prefer removing one.
 
 ### Any agent, any platform
 
-- Write rules, docs, tasks and skills in neutral words. Name an AI platform only in its own settings folder, in code that calls a model (model kept in one setting) or in a record of what happened; anything else needs Henry's approval.
+- Write rules, docs, tasks and skills in neutral words. Name an AI platform only in its own settings folder, in code that calls a model (model kept in one setting) or in a record of what happened, nowhere else.
 - When a rule must bind every agent, enforce it in the database, CI or the merge gate, never in one tool's hooks.
 - Write agent instructions in AGENTS.md, with no per-platform copy.
 
