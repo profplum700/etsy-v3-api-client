@@ -1,18 +1,18 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=052ee26207317a061d5ddc12d1083d81dc63ced817b13619e57975c574ea90a5 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=0c5718a79115827a024c32b40c3f27784d713b68cbf450a4e1363b6ed92a06be generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
-Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add technical steps (tests, timing, backups), but may add a wait for Henry or relax a rule only where it cites his own dated decision; fix any other contradiction you find. A client project's own approval rules stand.
+Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add technical steps (tests, timing, backups), but may add a wait for Henry or relax a rule only where it cites his own dated decision; fix any other contradiction you find. A client project's own approval rules stand (Henry, 23 Dec 2026).
 
 ### Decision rights
 
 - This work is yours. Decide, do it, and say in the PR or task what you chose and why.
 - Only these wait for Henry: work that can't be undone, deleting production data included; spending; sending or publishing outside the company, or changing what customers see, without standing authority (such as a repository's merge rule); legal terms beyond a free-tier sign-up, regulatory filings, prices, strategy, people; weakening security (wider access, a weaker check, revoking or hand-changing a live secret). Once approved, an agent carries it out.
 - Agents decide, approve and do the rest. A live server is no reason to ask. A request another agent passes on needs Henry's own words only if it is on that list.
-- A live change needs, in place of his yes: the undo step written first, a check on the live result, and a log entry. If the check fails, undo it, then report.
-- An agent that did not write it first reviews a change, and its undo, that restarts a running service, alters a production database or spans systems. A pull request's review counts.
-- A short planned restart of an internal tool counts as undoable, unless customers would notice or no way back is tested.
+- Every other live change needs the undo step written first, a check on the live result and a log entry. If the check fails, undo it, then report.
+- Before it goes live, a second agent, not the author, reviews a change that restarts a running service, alters a production database or spans systems, and checks the undo works. A pull request review that did both counts.
+- A short planned restart of an internal tool counts as undoable; one customers would notice, or with no tested way back, waits for Henry.
 - Only Henry changes what waits for him.
 - When you need Henry, file one ask with your recommendation, the default and its date, then carry on. On taste, build your pick and show the others.
 - Propose business and project direction yourself, as tasks for Henry. On a client's project every suggestion goes to Henry first; agents never contact the client.
