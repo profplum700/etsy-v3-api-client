@@ -48,6 +48,10 @@ Workflow checks (local `check` and `check --sealed`):
     One that can land on pool-6 (`light` alone, or an expression) also uses no `container:`, `services:`
     or `docker://` step. The light lane (pool-6 on the organisation's runner host) only stays fast while its
     jobs are short, and pool-6 has no Docker access. See ci-runners-vps docs/runner-workload-routing-contract.md.
+    A production job (deploy, migration, sync, smoke) that normally ends in under 5 minutes, but must not be killed
+    at 5, may set up to 30 when a comment line among the job's own keys says
+    `# light-lane-production: <why it needs longer>` (Henry, 24 Dec 2026, hpd/1281). A job that takes the lane for
+    some inputs only may set `${{ <condition> && 30 || 600 }}` when its `runs-on` picks light on the same condition.
 
 Standard library only.
 """
@@ -120,6 +124,14 @@ UPLOAD_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?actions/upload-artifact@")
 RETENTION_RE = re.compile(r"^\s*retention-days:\s*['\"]?(\d+)['\"]?\s*(?:#.*)?$", re.M)
 READ_BY_RE = re.compile(r"#\s*artifact-read-by:\s*\S")
 LIGHT_MAX_MINUTES = 5
+# A production job's stop, not its normal length: killing a migration or a rollback part-way is worse than a long hold.
+LIGHT_PRODUCTION_MAX_MINUTES = 30
+# A comment line of its own, with a reason of three words or more.
+LIGHT_PRODUCTION_RE = re.compile(r"^#[ \t]*light-lane-production:(?:[ \t]+[^\s<>]+){3}")
+# A job that takes the lane for some of its inputs only says so twice, on one condition without a `||` of its own:
+# `runs-on: ${{ <condition> && 'light' || <another fixed runner> }}` and `timeout-minutes: ${{ <condition> && 30 || 600 }}`.
+CONDITIONAL_LIGHT_RE = re.compile(r"^\$\{\{\s*(.+?)\s*&&\s*'light'\s*\|\|\s*('[^']*'|fromJSON\('[^']*'\))\s*\}\}$")
+CONDITIONAL_MINUTES_RE = re.compile(r"^\$\{\{\s*(.+?)\s*&&\s*(\d+)\s*\|\|\s*\d+\s*\}\}$")
 # The label as a whole word: not `lightweight`, `light-tests` or `inputs.light`. Runner labels ignore case.
 LIGHT_RE = re.compile(r"(?<![\w.-])light(?![\w.-])", re.I)
 YAML_KEY_RE = re.compile(r"""^(?:-\s+)?(["']?)([A-Za-z0-9_.-]+)\1\s*:(?:\s+(.*))?$""")
@@ -453,14 +465,27 @@ def _matrix_picks_light(entries: list[tuple[int, int, str]], strategy: tuple[int
     return False
 
 
+def _minutes_on_light(runs_on: str, value: str) -> str:
+    """The minutes a conditional timeout gives on the lane, when `runs_on` picks light on that same condition; else `value`."""
+    lane, minutes = CONDITIONAL_LIGHT_RE.match(runs_on), CONDITIONAL_MINUTES_RE.match(value)
+    if not lane or not minutes or lane[1] != minutes[1] or "||" in lane[1] or LIGHT_RE.search(lane[2]):
+        return value
+    return minutes[2]
+
+
 def light_lane_problems(repo: Path) -> list[str]:
-    """Jobs that can run on the light lane without a job timeout of LIGHT_MAX_MINUTES or less, or that need Docker."""
+    """Jobs that can run on the light lane without a job timeout of LIGHT_MAX_MINUTES or less, or that need Docker.
+
+    A job marked `# light-lane-production: <why>` may set up to LIGHT_PRODUCTION_MAX_MINUTES.
+    """
     found = []
     workflows = repo / ".github" / "workflows"
     if not workflows.is_dir():
         return found
     for path in sorted([*workflows.glob("*.yml"), *workflows.glob("*.yaml")]):
-        entries = _yaml_lines(path.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+        entries = _yaml_lines(text)
+        lines = text.split("\n")
         rel = path.relative_to(repo).as_posix()
         top = _mapping(entries, 0, len(entries)) if entries and entries[0][1] == 0 else {}
         if "jobs" not in top:
@@ -478,23 +503,35 @@ def light_lane_problems(repo: Path) -> list[str]:
             if not on_light:
                 continue
             where = f"{rel} line {entries[job_at][0]}: job '{job}' asks for the light lane"
+            # From below the job's key to its last line of YAML, so a comment above the next job is not this one's.
+            # At the indent of the job's own keys, so a shell comment or a string is not the marker.
+            job_lines = lines[entries[job_at][0]:entries[job_end - 1][0]]
+            production = any(
+                _indent(line) == entries[job_at + 1][1] and LIGHT_PRODUCTION_RE.match(line.strip()) for line in job_lines
+            )
+            most = LIGHT_PRODUCTION_MAX_MINUTES if production else LIGHT_MAX_MINUTES
             timeout = keys.get("timeout-minutes")
             if timeout is None:
                 found.append(
                     f"{where} but sets no timeout-minutes, so it may hold the lane for 6 hours. "
-                    f"Set timeout-minutes: {LIGHT_MAX_MINUTES} or less on the job, or keep it off light."
+                    f"Set timeout-minutes: {most} or less on the job, or keep it off light."
                 )
             else:
                 value = timeout[2].strip().strip("'\"")
+                if production:
+                    value = _minutes_on_light(runs_on.strip(), value)
                 try:
                     minutes = float(value)
                 except ValueError:
                     minutes = None
-                if minutes is None or not 0 < minutes <= LIGHT_MAX_MINUTES:
+                if minutes is None or not 0 < minutes <= most:
                     found.append(
                         f"{where} with timeout-minutes: {timeout[2].strip() or '(empty)'}. The lane is for jobs that "
                         f"finish in under {LIGHT_MAX_MINUTES} minutes: set timeout-minutes to a number no higher than "
-                        f"{LIGHT_MAX_MINUTES}, or keep the job off light."
+                        f"{most}, or keep the job off light."
+                        + ("" if production else
+                           " A production job that must not be killed at that point may set up to "
+                           f"{LIGHT_PRODUCTION_MAX_MINUTES} with '# light-lane-production: <why>' in the job.")
                     )
             if not _may_reach_pool_6(runs_on):
                 continue  # labels are AND-ed, so a set such as [self-hosted, light] never lands on pool-6

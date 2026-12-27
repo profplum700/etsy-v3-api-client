@@ -1,9 +1,9 @@
 # AGENTS.md — Etsy API v3 Client
 
-<!-- BEGIN:shared-agent-rules sha256=c921555f5f20597845840383f9ed6150e95f0399f4cc96d12471899d57b65aca generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
+<!-- BEGIN:shared-agent-rules sha256=48735304fbb8efdcf585643ebc47dc91f9c7d20698bafee37ce379cc54fbdf00 generated from henrypitmandigital/agent-skills agent-rules/shared.md; edit it there, then run tools/agent_rules.py sync -->
 ## Shared rules
 
-Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add technical steps (tests, timing, backups), but may add a wait for Henry or relax a rule only where it cites his own dated decision; fix any other contradiction you find. A client project's own approval rules stand (Henry, 23 Dec 2026).
+Henry's decisions, 9 Nov to 27 Dec 2026. These rules win. A repository may add technical steps (tests, timing, backups), but may add a wait for Henry or relax a rule only where it cites his own dated decision; fix any other contradiction you find. A client project's own approval rules stand (Henry, 23 Dec 2026).
 
 ### Decision rights
 
@@ -14,14 +14,15 @@ Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add t
 - Before it goes live, a second agent, not the author, reviews a change that restarts a running service, alters a production database or spans systems, and checks the undo works. A pull request review that did both counts.
 - A short planned restart of an internal tool counts as undoable; one customers would notice, or with no tested way back, waits for Henry.
 - Only Henry changes what waits for him.
-- When you need Henry, file one ask with your recommendation, the default and its date, then carry on. On taste, build your pick and show the others.
+- When you need Henry, file one ask with your recommendation, then carry on with the rest. Silence is never his yes: no date accepts what waits for him (Henry, 27 Dec 2026).
+- Suggest and mock up new features freely. Build one only after his explicit yes, once he could ask for changes (Henry, 27 Dec 2026). On taste inside agreed work, build your pick and show the others.
 - Email Henry only when something is urgent, only he can act and Telegram cannot carry it; start the subject `[Needs you]`. Useful news goes in the daily digest; drop the rest (Henry, 22 Dec 2026).
 - Propose business and project direction yourself, as tasks for Henry. On a client's project every suggestion goes to Henry first; agents never contact the client.
 - Before adding a gate, monitor or approval step, name the failure it prevents and its cost. Prefer removing one.
 
 ### Any agent, any platform
 
-- Write rules, docs, tasks and skills in neutral words. Name an AI platform only in its own settings folder, in code that calls a model (model kept in one setting) or in a record of what happened, nowhere else.
+- Write rules, docs, tasks and skills in neutral words. Name an AI platform only in its own settings folder, in code that calls a model (model kept in one setting) or in a record of what happened.
 - When a rule must bind every agent, enforce it in the database, CI or the merge gate, never in one tool's hooks.
 - Write agent instructions in AGENTS.md, with no per-platform copy.
 
@@ -30,8 +31,8 @@ Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add t
 - Hand work on as a task (the `hpd-tasks` skill), never as a prompt to paste.
 - Agents own the task list: close, cancel and dedupe with the reason, file follow-ups, and finish any idle PR or lapsed claim.
 - Before your session ends, merge, close with the reason, or hand over in a task each PR you opened.
-- When a permission, token, connector or host refuses you, file one task for the missing capability, blocking the work it stops. Fix it yourself if you can; it reaches Henry only when only he can.
-- Exception: a task's `repo` names one your session lacks and, after trying, cannot attach. Comment that, unless one does, release any claim, and file no task for the repository: a blocker would hide the task from sessions that have it (Henry, 16 Dec 2026). Any other refusal still gets its task.
+- When a permission, token, connector or host refuses you, file one task for the missing capability, blocking the work it stops. Fix it yourself if you can; ask Henry only when only he can.
+- Exception: a task's `repo` names one your session lacks and, after trying, cannot attach. Comment that, unless one does, release any claim, and file no task for the repository: a blocker would hide the task from sessions that have it (Henry, 16 Dec 2026).
 
 ### Shared features
 
@@ -41,14 +42,16 @@ Henry's decisions, 9 Nov to 23 Dec 2026. These rules win. A repository may add t
 ### Verification
 
 - Done means an agent checked the result where it lives and said what it saw. A person saying "done" only tells you where to look.
-- Run relevant checks that are available locally and batch related fixes where practical. Push sooner when you need hosted CI, a reviewable checkpoint, or a handoff. Required checks still apply.
+- Work people can see closes only once seen working on its repository's hosted demo, if any (hpd-automations `docs/tasks.md`).
+- Run the relevant local checks and batch related fixes. Push sooner for hosted CI, a review or a handoff.
 - Merge your own PR (squash) once CI passes and every review comment is answered, unless this repository requires more.
 
 ### Working
 
-- Secrets live in Infisical EU (eu.infisical.com); the `hpd-secrets` skill says how. Keep them out of code, logs and task text.
+- Secrets live in Infisical EU; the `hpd-secrets` skill says how. Keep them out of code, logs and task text.
 - Keep files made for a business (videos, images, reports) in a private bucket in its own Supabase Storage, even if published; review videos go where `hpd-tasks` puts them. A vendor's is never the only copy (Henry, 17 Dec 2026).
-- After a restart, re-check git, PRs and the task before reporting progress.
+- In every reply, notification and ask to a person, link each task ref to its page: `https://dash.henrypitman.com/<business>/tasks/<id>` (for a client's, dwp or rjp, use `hpd` and the same id). Without Markdown, give the plain URL.
+- After a restart, re-check git, PRs and the task before reporting.
 - On public surfaces, name the acting agent and call the owner `profplum700`.
 <!-- END:shared-agent-rules -->
 
