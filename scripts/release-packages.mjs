@@ -34,10 +34,10 @@ export function listPublicPackages(root = repositoryRoot) {
   const visit = (name, path = []) => {
     if (ordered.has(name)) return;
     if (path.includes(name)) throw new Error(`Workspace packages depend on each other in a loop: ${[...path, name].join(' > ')}.`);
-    const { version, dependencies, peerDependencies } = manifests.get(name);
+    const { version, mcpName, dependencies, peerDependencies } = manifests.get(name);
     const needs = Object.keys({ ...dependencies, ...peerDependencies }).filter((dependency) => manifests.has(dependency));
     for (const dependency of needs) visit(dependency, [...path, name]);
-    ordered.set(name, { name, version, needs });
+    ordered.set(name, { name, version, mcpName, needs });
   };
   for (const name of manifests.keys()) visit(name);
   return [...ordered.values()];
@@ -48,19 +48,29 @@ export function hasPendingChangesets(root = repositoryRoot) {
 }
 
 /** Why a package is not released now, or null when its version is new. */
-export function reasonToSkip({ version }, npm) {
-  if (!npm) return 'npm has no such package yet; its first version is published by hand (see PUBLISHING.md)';
-  if (npm.versions.includes(version)) return 'already on npm';
-  if (!isNewerVersion(version, npm.latest)) return `not newer than ${npm.latest}, which npm serves as latest`;
+export function reasonToSkip({ version }, published) {
+  if (!published) return 'npm has no such package yet; its first version is published by hand (see PUBLISHING.md)';
+  if (published.versions.includes(version)) return published.missingFromRegistry ? null : 'already published';
+  if (!isNewerVersion(version, published.latest)) return `not newer than ${published.latest}, which npm serves as latest`;
   return null;
 }
 
-async function readNpm(name) {
+/** What npm holds, and whether an MCP server version that npm has is still missing from the MCP Registry. */
+async function readPublished({ name, version, mcpName }) {
   const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`npm lookup of ${name} failed with HTTP ${response.status}.`);
   const body = await response.json();
-  return { versions: Object.keys(body.versions), latest: body['dist-tags'].latest };
+  const versions = Object.keys(body.versions);
+  const missingFromRegistry = Boolean(mcpName) && versions.includes(version) && !(await isInRegistry(mcpName, version));
+  return { versions, latest: body['dist-tags'].latest, missingFromRegistry };
+}
+
+async function isInRegistry(mcpName, version) {
+  const response = await fetch(`https://registry.modelcontextprotocol.io/v0.1/servers/${encodeURIComponent(mcpName)}/versions/${encodeURIComponent(version)}`);
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error(`MCP Registry lookup of ${mcpName} failed with HTTP ${response.status}.`);
+  return true;
 }
 
 export function createGitHub({ repository, token, fetchImpl = fetch }) {
@@ -107,26 +117,22 @@ async function waitForRun(github, run, wait) {
 }
 
 /** Releases each new version in turn. Returns the names of the packages that failed. */
-export async function releasePackages({ packages, pendingChangesets, sha, github, npmLookup = readNpm, wait = sleep, log = console.log }) {
+export async function releasePackages({ packages, pendingChangesets, sha, github, lookup = readPublished, wait = sleep, log = console.log }) {
   const failed = new Set();
   for (const pkg of packages) {
     const tag = `${pkg.name}@${pkg.version}`;
-    const reason = reasonToSkip(pkg, await npmLookup(pkg.name));
-    if (reason) {
-      log(`${tag}: skipped, ${reason}.`);
-      continue;
-    }
-    if (pendingChangesets) {
-      log(`::warning::${tag} is not on npm, but this commit also holds changes that have no version yet. The next release pull request will publish both.`);
-      continue;
-    }
-    const failedNeed = pkg.needs.find((name) => failed.has(name));
-    if (failedNeed) {
-      log(`::error::${tag}: not published, because ${failedNeed} failed.`);
-      failed.add(pkg.name);
-      continue;
-    }
     try {
+      const reason = reasonToSkip(pkg, await lookup(pkg));
+      if (reason) {
+        log(`${tag}: skipped, ${reason}.`);
+        continue;
+      }
+      if (pendingChangesets) {
+        log(`::warning::${tag} is not fully published, but this commit also holds changes that have no version yet. The next release pull request will publish both.`);
+        continue;
+      }
+      const failedNeed = pkg.needs.find((name) => failed.has(name));
+      if (failedNeed) throw new Error(`not published, because ${failedNeed} failed.`);
       const taggedSha = await github.ensureTag(tag, sha);
       const run = await github.startPublish(tag);
       log(`${tag}: publishing ${taggedSha} in ${run.url}`);

@@ -14,7 +14,7 @@ Packages use [Changesets](https://github.com/changesets/changesets) for independ
 
    This applies the changeset versions, updates package changelogs, and synchronizes the MCP Registry `server.json` version with `@profplum700/etsy-mcp-server`.
 4. Review the generated versions, changelogs, dependency ranges, and `server.json`; run the normal PR checks; merge the release PR.
-5. Nothing more to press. When the full `CI` run on the merged `master` commit passes, `release.yml` releases every package whose version npm does not have yet, each after the workspace packages it depends on. For each one it creates the exact package/version tag at that commit, such as `@profplum700/etsy-mcp-server@1.0.0`, and starts `publish.yml` on that tag. Merging the release PR is the approval to publish (profplum700, 1 January 2027).
+5. Nothing more to press. When the full `CI` run on the merged `master` commit passes, `release.yml` releases every package whose version npm does not have yet (or, for the MCP package, the MCP Registry), each after the workspace packages it depends on. For each one it creates the exact package/version tag at that commit, such as `@profplum700/etsy-mcp-server@1.0.0`, and starts `publish.yml` on that tag. Merging the release PR is the approval to publish (profplum700, 1 January 2027).
 
    `release.yml` holds no npm or OIDC permission. It publishes nothing while `.changeset` still holds changes that have no version, and never a version older than the latest on npm. If one package fails, the packages that depend on it wait and the others go ahead. To try again, rerun the failed `Release` run; the next passing `master` commit also tries again. A release tag that exists is never moved.
 

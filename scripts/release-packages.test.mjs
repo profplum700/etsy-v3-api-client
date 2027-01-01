@@ -13,14 +13,20 @@ const npm = {
   '@scope/react': { versions: ['2.5.4'], latest: '2.5.4' },
 };
 
-async function release({ packages = [core, react], published = npm, pendingChangesets = false, conclusions = {} } = {}) {
+async function release({
+  packages = [core, react],
+  published = npm,
+  lookup = async ({ name }) => published[name] ?? null,
+  pendingChangesets = false,
+  conclusions = {},
+} = {}) {
   const started = [];
   const lines = [];
   const failed = await releasePackages({
     packages,
     pendingChangesets,
     sha: 'abc',
-    npmLookup: async (name) => published[name] ?? null,
+    lookup,
     wait: async () => {},
     log: (line) => lines.push(line),
     github: {
@@ -86,6 +92,25 @@ test('a failed package stops those that depend on it, and no others', async () =
   });
   assert.deepEqual(started, ['@scope/core@5.1.0', '@scope/other@1.1.0']);
   assert.deepEqual(failed, ['@scope/core', '@scope/react']);
+});
+
+test('a failed lookup stops only that package and those that depend on it', async () => {
+  const other = { name: '@scope/other', version: '1.1.0', needs: [] };
+  const { started, failed } = await release({
+    packages: [core, react, other],
+    lookup: async ({ name }) => {
+      if (name === core.name) throw new Error('npm lookup failed');
+      return { versions: ['1.0.0'], latest: '1.0.0' };
+    },
+  });
+  assert.deepEqual(started, ['@scope/other@1.1.0']);
+  assert.deepEqual(failed, ['@scope/core', '@scope/react']);
+});
+
+test('publishes again when npm has the version but the MCP Registry does not', async () => {
+  const published = { versions: ['5.1.0'], latest: '5.1.0', missingFromRegistry: true };
+  const { started } = await release({ packages: [core], published: { '@scope/core': published } });
+  assert.deepEqual(started, ['@scope/core@5.1.0']);
 });
 
 test('compares versions as numbers', () => {
