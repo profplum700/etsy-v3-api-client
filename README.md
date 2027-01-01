@@ -411,7 +411,10 @@ await client.clearCache();
 await client.clearTokens();
 ```
 
-Cache keys are built from the request alone, not from the Etsy account. Do not share one `caching.storage` between clients signed in to different Etsy accounts, or they may read each other's cached responses.
+Clients can share one `caching.storage`, such as Redis. Each cache key starts with the numeric Etsy user ID that Etsy puts at the front of every access token, so clients for the same account share entries, whatever their scopes, and clients for different accounts never read each other's. Nothing else from the token goes into a key. If a token has no user ID at the front, the client keeps its entries to itself.
+
+- The client does not check the user ID with Etsy before it reads the cache. With a shared storage, only build clients from tokens your server got from Etsy and kept safe, never from a token a visitor can edit.
+- `clearCache()` and `clearTokens()` clear the whole storage, for every client that shares it. A client that has called `clearTokens()` also stops sharing entries with clients that have not, which costs only extra requests.
 
 ## 🌐 Environment Support
 

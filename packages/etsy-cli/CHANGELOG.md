@@ -1,5 +1,16 @@
 # @profplum700/etsy-cli
 
+## 2.5.8
+
+### Patch Changes
+
+- 3972397: Raise the minimum versions of runtime dependencies. The CLI now needs `commander` 15.1 and `table` 6.10.4. The MCP server now needs `@modelcontextprotocol/server` 2.6 and `@napi-rs/keyring` 2.1.3.
+- Updated dependencies [755c645]
+- Updated dependencies [3972397]
+- Updated dependencies [3972397]
+- Updated dependencies [7e8eb6e]
+  - @profplum700/etsy-v3-api-client@5.1.0
+
 ## 2.5.7
 
 ### Patch Changes

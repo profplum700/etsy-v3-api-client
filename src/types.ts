@@ -82,6 +82,13 @@ export interface EtsyClientConfig {
   caching?: {
     enabled: boolean;
     ttl?: number;
+    /**
+     * Where responses are cached (default: in memory, per client). Clients may
+     * share one storage: entries are keyed by the Etsy user ID at the front of
+     * the access token, so clients for different accounts never read each
+     * other's. That ID is not verified before a cache read, so do not build
+     * clients on a shared storage from tokens a visitor can edit.
+     */
     storage?: CacheStorage;
   };
 }
@@ -273,6 +280,10 @@ export interface EtsyShop {
   shop_location_country_iso: string;
   review_count: number;
   review_average: number;
+  /** Shop is a trader opted in to selling physical items into the EEA and NI (GPSR). `null` unless the caller owns the shop. */
+  is_eea_trader_for_physical_listings?: boolean | null;
+  /** Same for digital items. */
+  is_eea_trader_for_digital_listings?: boolean | null;
 }
 
 export interface EtsyShopSection {
@@ -347,6 +358,12 @@ export interface EtsyListing {
   featured_rank?: number;
   skus?: string[];
   used_manufacturer?: boolean;
+  gpsr_manufacturer_type?: EtsyGpsrRoleType | null;
+  gpsr_manufacturer_id?: number | null;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType | null;
+  gpsr_responsible_person_id?: number | null;
+  gpsr_safety_warnings?: string | null;
+  gpsr_serial_number?: string | null;
 }
 
 export interface EtsyReview {
@@ -1554,6 +1571,13 @@ export interface CreateDraftListingParams {
   is_customizable?: boolean;
   is_taxable?: boolean;
   type?: 'physical' | 'download' | 'both';
+  /** GPSR roles: required from 1 Feb 2027 on affected physical listings when the shop's `is_eea_trader_for_physical_listings` is true. */
+  gpsr_manufacturer_type?: EtsyGpsrRoleType;
+  gpsr_manufacturer_id?: number;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType;
+  gpsr_responsible_person_id?: number;
+  gpsr_safety_warnings?: string;
+  gpsr_serial_number?: string;
 }
 
 export interface UpdateListingParams {
@@ -1594,6 +1618,13 @@ export interface UpdateListingParams {
   is_supply?: boolean;
   production_partner_ids?: number[];
   type?: 'physical' | 'download' | 'both';
+  /** GPSR roles: required from 1 Feb 2027 on affected physical listings when the shop's `is_eea_trader_for_physical_listings` is true. Send `null` to clear a field. */
+  gpsr_manufacturer_type?: EtsyGpsrRoleType | null;
+  gpsr_manufacturer_id?: number | null;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType | null;
+  gpsr_responsible_person_id?: number | null;
+  gpsr_safety_warnings?: string | null;
+  gpsr_serial_number?: string | null;
 }
 
 export interface UpdateListingInventoryParams {
@@ -1797,6 +1828,55 @@ export interface EtsyShopHolidayPreference {
 
 export interface UpdateHolidayPreferencesParams {
   is_working: boolean;
+}
+
+// ============================================================================
+// Shop Economic Operators (GPSR)
+// ============================================================================
+
+/** Who fills a GPSR role on a listing: the shop itself, or a shop economic operator record. */
+export type EtsyGpsrRoleType = 'seller' | 'economic_operator';
+
+/** A manufacturer or EU responsible person record of a shop, used for GPSR on listings. */
+export interface EtsyShopEconomicOperator {
+  economic_operator_id: number;
+  shop_id: number;
+  operator_name: string;
+  email: string;
+  trademark_name: string | null;
+  first_line: string | null;
+  second_line: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
+  country_iso: string | null;
+  phone: string | null;
+  phone_country_iso: string | null;
+  create_date: number;
+  update_date: number;
+}
+
+export interface CreateShopEconomicOperatorParams {
+  operator_name: string;
+  email: string;
+  first_line: string;
+  city: string;
+  zip: string;
+  country_iso: string;
+  phone: string;
+  second_line?: string;
+  state?: string;
+  phone_country_iso?: string;
+  trademark_name?: string;
+}
+
+export interface UpdateShopEconomicOperatorParams
+  extends Partial<Omit<CreateShopEconomicOperatorParams, 'second_line' | 'state' | 'phone_country_iso' | 'trademark_name'>> {
+  /** Send `null` to clear any of these four. Etsy refuses to clear `state` for countries that need one. */
+  second_line?: string | null;
+  state?: string | null;
+  phone_country_iso?: string | null;
+  trademark_name?: string | null;
 }
 
 // ============================================================================
