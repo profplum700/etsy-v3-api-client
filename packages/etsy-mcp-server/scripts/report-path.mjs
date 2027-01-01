@@ -15,7 +15,7 @@ function sameFileIdentity(left, right) {
     rightStats = statSync(right, { bigint: true });
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') return false;
-    throw new Error('The execution report path could not be safely compared with the proposal path.');
+    throw new Error('The execution report path could not be safely compared with the proposal path.', { cause: error });
   }
   if (leftStats.ino === 0n || rightStats.ino === 0n) {
     throw new Error('The execution report path could not be safely compared with the proposal path.');

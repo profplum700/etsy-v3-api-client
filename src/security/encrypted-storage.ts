@@ -128,7 +128,8 @@ export class EncryptedFileTokenStorage implements TokenStorage {
       await this._setFilePermissions(this.filePath, this.fileMode);
     } catch (error) {
       throw new Error(
-        `Failed to save encrypted tokens: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to save encrypted tokens: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        { cause: error }
       );
     }
   }
