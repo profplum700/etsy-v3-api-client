@@ -176,8 +176,8 @@ import {
 const app = express();
 const storage = new FileTokenStorage('./tokens.json');
 
-// Limit each caller to 100 requests a minute. Behind a proxy, also set
-// Express's 'trust proxy', or every caller shares one limit.
+// Limit each caller to 100 requests a minute (express-rate-limit 7 or later).
+// Behind a proxy, also set Express's 'trust proxy', or every caller shares one limit.
 app.use(rateLimit({ windowMs: 60 * 1000, limit: 100 }));
 
 // Your app's own authentication: only the account owner may connect,

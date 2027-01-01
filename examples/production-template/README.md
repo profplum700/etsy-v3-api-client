@@ -114,7 +114,7 @@ import { rateLimit } from 'express-rate-limit';
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100
+  limit: 100 // express-rate-limit 7 or later; version 6 calls it max
 });
 
 app.use('/api/', limiter);

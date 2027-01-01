@@ -13,7 +13,7 @@ Automated order fulfillment system using webhooks.
 ## Setup
 
 ```bash
-npm install @profplum700/etsy-v3-api-client express express-rate-limit
+npm install @profplum700/etsy-v3-api-client express express-rate-limit@8
 ```
 
 Environment variables:
