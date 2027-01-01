@@ -9,6 +9,7 @@
  */
 
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import crypto from 'crypto';
 import { EtsyClient, FileTokenStorage } from '@profplum700/etsy-v3-api-client';
 
@@ -44,6 +45,18 @@ class OrderFulfillmentApp {
   }
 
   private setupRoutes(): void {
+    // Limit each caller to 100 requests a minute. Etsy retries a delivery that
+    // is refused. Behind a proxy, set Express's 'trust proxy' so that callers
+    // are told apart by their own address, not the proxy's.
+    this.app.use(
+      rateLimit({
+        windowMs: 60 * 1000,
+        limit: 100,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false
+      })
+    );
+
     this.app.use('/webhooks', express.raw({ type: 'application/json' }));
     this.app.use(express.json());
 
