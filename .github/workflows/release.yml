@@ -27,7 +27,8 @@ jobs:
       github.event.workflow_run.head_branch == 'master' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The script waits up to 20 minutes for each of the six packages in turn.
+    timeout-minutes: 150
     permissions:
       actions: write
       contents: write

@@ -22,6 +22,7 @@ async function release({
   pendingChangesets = false,
   conclusions = {},
   onMaster = {},
+  runConclusion = async (tag) => conclusions[tag] ?? 'success',
 } = {}) {
   const started = [];
   const lines = [];
@@ -39,7 +40,7 @@ async function release({
         started.push(tag);
         return { id: tag, url: `https://example.test/${tag}` };
       },
-      runConclusion: async (tag) => conclusions[tag] ?? 'success',
+      runConclusion,
     },
   });
   return { started, failed, output: lines.join('\n') };
@@ -103,6 +104,19 @@ test('a failed package stops those that depend on it, and no others', async () =
   });
   assert.deepEqual(started, ['@scope/core@5.1.0', '@scope/other@1.1.0']);
   assert.deepEqual(failed, ['@scope/core']);
+});
+
+test('a failed status check does not fail a release that is still publishing', async () => {
+  let checks = 0;
+  const { started, failed } = await release({
+    runConclusion: async () => {
+      checks += 1;
+      if (checks === 1) throw new Error('HTTP 502');
+      return 'success';
+    },
+  });
+  assert.deepEqual(started, ['@scope/core@5.1.0', '@scope/react@2.6.0']);
+  assert.deepEqual(failed, []);
 });
 
 test('a failed lookup stops only that package and those that depend on it', async () => {

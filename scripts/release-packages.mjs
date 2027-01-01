@@ -121,7 +121,8 @@ export function createGitHub({ repository, token, fetchImpl = fetch }) {
 async function waitForRun(github, run, wait) {
   for (let waited = 0; waited < publishTimeoutMs; waited += pollIntervalMs) {
     await wait(pollIntervalMs);
-    const conclusion = await github.runConclusion(run.id);
+    // One failed status check must not fail a release that is still publishing.
+    const conclusion = await github.runConclusion(run.id).catch(() => null);
     if (conclusion) return conclusion;
   }
   return 'timed_out';
