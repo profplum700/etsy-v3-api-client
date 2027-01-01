@@ -16,7 +16,9 @@ Packages use [Changesets](https://github.com/changesets/changesets) for independ
 4. Review the generated versions, changelogs, dependency ranges, and `server.json`; run the normal PR checks; merge the release PR.
 5. Nothing more to press. When the full `CI` run on the merged `master` commit passes, `release.yml` releases every package whose version npm does not have yet (or, for the MCP package, the MCP Registry), each after the workspace packages it depends on. For each one it creates the exact package/version tag at that commit, such as `@profplum700/etsy-mcp-server@1.0.0`, and starts `publish.yml` on that tag. Merging the release PR is the approval to publish (profplum700, 1 January 2027).
 
-   `release.yml` holds no npm or OIDC permission. It publishes nothing while `.changeset` still holds changes that have no version, and never a version older than the latest on npm. If one package fails, the packages that depend on it wait and the others go ahead. To try again, rerun the failed `Release` run; the next passing `master` commit also tries again. A release tag that exists is never moved.
+   `release.yml` holds no npm or OIDC permission. It publishes nothing while `.changeset` still holds changes that have no version, and never a version older than the latest on npm or one that `master` no longer has. So reverting the release PR withdraws every version that is not published yet; cancel a `Release` or `Publish` run that has already started.
+
+   If one package fails, the packages that depend on it are held back and the others go ahead. To try again, rerun the failed `Release` run. Release tags never move: once a version has a tag, a fix to its contents needs a new version.
 
    A maintainer can still release by hand by pushing one tag at a time at a verified commit. GitHub starts no run when more than three tags arrive in one push.
 

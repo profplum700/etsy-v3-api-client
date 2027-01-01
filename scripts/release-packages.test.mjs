@@ -6,19 +6,22 @@ import test from 'node:test';
 
 import { createGitHub, hasPendingChangesets, isNewerVersion, listPublicPackages, releasePackages } from './release-packages.mjs';
 
-const core = { name: '@scope/core', version: '5.1.0', needs: [] };
-const react = { name: '@scope/react', version: '2.6.0', needs: ['@scope/core'] };
+const core = { name: '@scope/core', version: '5.1.0', directory: '.', needs: [] };
+const react = { name: '@scope/react', version: '2.6.0', directory: 'packages/react', needs: ['@scope/core'] };
+const other = { name: '@scope/other', version: '1.1.0', directory: 'packages/other', needs: [] };
 const npm = {
   '@scope/core': { versions: ['4.1.0'], latest: '4.1.0' },
   '@scope/react': { versions: ['2.5.4'], latest: '2.5.4' },
+  '@scope/other': { versions: ['1.0.0'], latest: '1.0.0' },
 };
 
 async function release({
   packages = [core, react],
   published = npm,
-  lookup = async ({ name }) => published[name] ?? null,
+  lookup = async ({ name }) => published[name],
   pendingChangesets = false,
   conclusions = {},
+  onMaster = {},
 } = {}) {
   const started = [];
   const lines = [];
@@ -30,7 +33,8 @@ async function release({
     wait: async () => {},
     log: (line) => lines.push(line),
     github: {
-      ensureTag: async (tag, sha) => sha,
+      masterVersion: async (directory) => onMaster[directory] ?? packages.find((pkg) => pkg.directory === directory).version,
+      ensureTag: async () => {},
       startPublish: async (tag) => {
         started.push(tag);
         return { id: tag, url: `https://example.test/${tag}` };
@@ -71,10 +75,11 @@ test('never publishes a version older than the latest on npm', async () => {
   assert.deepEqual(started, []);
 });
 
-test('leaves the first version of a new package to be published by hand', async () => {
-  const { started, failed } = await release({ packages: [core], published: {} });
-  assert.deepEqual(started, []);
+test('does not publish a version that master no longer has, nor what needs it', async () => {
+  const { started, failed, output } = await release({ packages: [core, react, other], onMaster: { '.': '4.1.0' } });
+  assert.deepEqual(started, ['@scope/other@1.1.0']);
   assert.deepEqual(failed, []);
+  assert.match(output, /@scope\/core@5\.1\.0: held back, master now has version 4\.1\.0/);
 });
 
 test('waits for the next release pull request while changes have no version', async () => {
@@ -84,18 +89,15 @@ test('waits for the next release pull request while changes have no version', as
 });
 
 test('a failed package stops those that depend on it, and no others', async () => {
-  const other = { name: '@scope/other', version: '1.1.0', needs: [] };
   const { started, failed } = await release({
     packages: [core, react, other],
-    published: { ...npm, '@scope/other': { versions: ['1.0.0'], latest: '1.0.0' } },
     conclusions: { '@scope/core@5.1.0': 'failure' },
   });
   assert.deepEqual(started, ['@scope/core@5.1.0', '@scope/other@1.1.0']);
-  assert.deepEqual(failed, ['@scope/core', '@scope/react']);
+  assert.deepEqual(failed, ['@scope/core']);
 });
 
 test('a failed lookup stops only that package and those that depend on it', async () => {
-  const other = { name: '@scope/other', version: '1.1.0', needs: [] };
   const { started, failed } = await release({
     packages: [core, react, other],
     lookup: async ({ name }) => {
@@ -104,7 +106,7 @@ test('a failed lookup stops only that package and those that depend on it', asyn
     },
   });
   assert.deepEqual(started, ['@scope/other@1.1.0']);
-  assert.deepEqual(failed, ['@scope/core', '@scope/react']);
+  assert.deepEqual(failed, ['@scope/core']);
 });
 
 test('publishes again when npm has the version but the MCP Registry does not', async () => {
@@ -135,24 +137,42 @@ test('only changeset files count as pending changes', () => {
   assert.equal(hasPendingChangesets(workspace(packages, ['config.json', 'brave-cats-run.md'])), true);
 });
 
-test('keeps a release tag that already exists and starts Publish on the tag', async () => {
+function fakeGitHub(responses) {
   const calls = [];
   const github = createGitHub({
     repository: 'owner/repo',
     token: 'token',
     fetchImpl: async (url, { method, body }) => {
-      calls.push([method, url.replace('https://api.github.com/repos/owner/repo/', ''), body && JSON.parse(body)]);
-      return method === 'GET'
-        ? Response.json({ object: { sha: 'first-attempt' } })
-        : Response.json({ workflow_run_id: 7, html_url: 'https://example.test/7' });
+      const path = url.replace('https://api.github.com/repos/owner/repo/', '');
+      calls.push([method, path, body && JSON.parse(body)]);
+      return responses[`${method} ${path}`] ?? new Response('', { status: 404 });
     },
   });
-  assert.equal(await github.ensureTag('@scope/core@5.1.0', 'later'), 'first-attempt');
-  assert.deepEqual(await github.startPublish('@scope/core@5.1.0'), { id: 7, url: 'https://example.test/7' });
-  assert.deepEqual(calls, [
-    ['GET', 'git/ref/tags/@scope/core@5.1.0', undefined],
-    ['POST', 'actions/workflows/publish.yml/dispatches', { ref: 'refs/tags/@scope/core@5.1.0', return_run_details: true }],
-  ]);
+  return { github, calls };
+}
+
+test('creates a release tag that does not exist', async () => {
+  const { github, calls } = fakeGitHub({ 'POST git/refs': Response.json({}) });
+  await github.ensureTag('@scope/core@5.1.0', 'abc');
+  assert.deepEqual(calls.at(-1), ['POST', 'git/refs', { ref: 'refs/tags/@scope/core@5.1.0', sha: 'abc' }]);
+});
+
+test('uses an existing release tag again only at the same commit', async () => {
+  const tagAtAbc = () => fakeGitHub({ 'GET git/ref/tags/@scope/core@5.1.0': Response.json({ object: { sha: 'abc' } }) });
+  const same = tagAtAbc();
+  await same.github.ensureTag('@scope/core@5.1.0', 'abc');
+  assert.equal(same.calls.length, 1);
+  await assert.rejects(tagAtAbc().github.ensureTag('@scope/core@5.1.0', 'later'), /already on abc, not later/);
+});
+
+test('reads the version on master and starts Publish on the tag', async () => {
+  const { github, calls } = fakeGitHub({
+    'GET contents/packages/react/package.json?ref=master': Response.json({ content: btoa('{"version":"2.6.0"}') }),
+    'POST actions/workflows/publish.yml/dispatches': Response.json({ workflow_run_id: 7, html_url: 'https://example.test/7' }),
+  });
+  assert.equal(await github.masterVersion('packages/react'), '2.6.0');
+  assert.deepEqual(await github.startPublish('@scope/react@2.6.0'), { id: 7, url: 'https://example.test/7' });
+  assert.deepEqual(calls.at(-1)[2], { ref: 'refs/tags/@scope/react@2.6.0', return_run_details: true });
 });
 
 test('only a successful push run of CI on master can start a release', () => {

@@ -26,7 +26,7 @@ export function listPublicPackages(root = repositoryRoot) {
     .map((entry) => join('packages', entry.name))
     .sort()];
   const manifests = new Map(directories
-    .map((directory) => JSON.parse(readFileSync(join(root, directory, 'package.json'), 'utf8')))
+    .map((directory) => ({ directory, ...JSON.parse(readFileSync(join(root, directory, 'package.json'), 'utf8')) }))
     .filter((manifest) => manifest.private !== true)
     .map((manifest) => [manifest.name, manifest]));
 
@@ -34,10 +34,10 @@ export function listPublicPackages(root = repositoryRoot) {
   const visit = (name, path = []) => {
     if (ordered.has(name)) return;
     if (path.includes(name)) throw new Error(`Workspace packages depend on each other in a loop: ${[...path, name].join(' > ')}.`);
-    const { version, mcpName, dependencies, peerDependencies } = manifests.get(name);
+    const { directory, version, mcpName, dependencies, peerDependencies } = manifests.get(name);
     const needs = Object.keys({ ...dependencies, ...peerDependencies }).filter((dependency) => manifests.has(dependency));
     for (const dependency of needs) visit(dependency, [...path, name]);
-    ordered.set(name, { name, version, mcpName, needs });
+    ordered.set(name, { name, version, directory, mcpName, needs });
   };
   for (const name of manifests.keys()) visit(name);
   return [...ordered.values()];
@@ -49,7 +49,6 @@ export function hasPendingChangesets(root = repositoryRoot) {
 
 /** Why a package is not released now, or null when its version is new. */
 export function reasonToSkip({ version }, published) {
-  if (!published) return 'npm has no such package yet; its first version is published by hand (see PUBLISHING.md)';
   if (published.versions.includes(version)) return published.missingFromRegistry ? null : 'already published';
   if (!isNewerVersion(version, published.latest)) return `not newer than ${published.latest}, which npm serves as latest`;
   return null;
@@ -58,7 +57,7 @@ export function reasonToSkip({ version }, published) {
 /** What npm holds, and whether an MCP server version that npm has is still missing from the MCP Registry. */
 async function readPublished({ name, version, mcpName }) {
   const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
-  if (response.status === 404) return null;
+  if (response.status === 404) throw new Error('npm has no such package yet; publish its first version by hand (see PUBLISHING.md).');
   if (!response.ok) throw new Error(`npm lookup of ${name} failed with HTTP ${response.status}.`);
   const body = await response.json();
   const versions = Object.keys(body.versions);
@@ -89,12 +88,20 @@ export function createGitHub({ repository, token, fetchImpl = fetch }) {
     return response.status === 204 ? null : response.json();
   };
   return {
-    /** Creates the tag, or keeps the one a previous attempt made: release tags never move. */
+    /** The package version master holds now: a release reverted since this commit must not go out. */
+    async masterVersion(directory) {
+      const path = directory === '.' ? 'package.json' : `${directory}/package.json`;
+      const file = await call('GET', `contents/${path}?ref=master`);
+      return file && JSON.parse(Buffer.from(file.content, 'base64').toString('utf8')).version;
+    },
+    /** Creates the tag. One left by an earlier attempt is used again only at the same commit: release tags never move. */
     async ensureTag(tag, sha) {
       const existing = await call('GET', `git/ref/tags/${tag}`);
-      if (existing) return existing.object.sha;
-      await call('POST', 'git/refs', { ref: `refs/tags/${tag}`, sha });
-      return sha;
+      if (!existing) {
+        await call('POST', 'git/refs', { ref: `refs/tags/${tag}`, sha });
+      } else if (existing.object.sha !== sha) {
+        throw new Error(`the tag is already on ${existing.object.sha}, not ${sha}. Rerun the Release run of that commit, or release a new version.`);
+      }
     },
     async startPublish(tag) {
       const run = await call('POST', 'actions/workflows/publish.yml/dispatches', { ref: `refs/tags/${tag}`, return_run_details: true });
@@ -118,9 +125,14 @@ async function waitForRun(github, run, wait) {
 
 /** Releases each new version in turn. Returns the names of the packages that failed. */
 export async function releasePackages({ packages, pendingChangesets, sha, github, lookup = readPublished, wait = sleep, log = console.log }) {
-  const failed = new Set();
+  const failed = [];
+  const notPublished = new Set();
   for (const pkg of packages) {
     const tag = `${pkg.name}@${pkg.version}`;
+    const hold = (reason) => {
+      notPublished.add(pkg.name);
+      log(`::warning::${tag}: held back, ${reason}.`);
+    };
     try {
       const reason = reasonToSkip(pkg, await lookup(pkg));
       if (reason) {
@@ -128,23 +140,32 @@ export async function releasePackages({ packages, pendingChangesets, sha, github
         continue;
       }
       if (pendingChangesets) {
-        log(`::warning::${tag} is not fully published, but this commit also holds changes that have no version yet. The next release pull request will publish both.`);
+        hold('this commit also holds changes that have no version yet; the next release pull request will publish both');
         continue;
       }
-      const failedNeed = pkg.needs.find((name) => failed.has(name));
-      if (failedNeed) throw new Error(`not published, because ${failedNeed} failed.`);
-      const taggedSha = await github.ensureTag(tag, sha);
+      const missingNeed = pkg.needs.find((name) => notPublished.has(name));
+      if (missingNeed) {
+        hold(`it needs ${missingNeed}, which was not published`);
+        continue;
+      }
+      const masterVersion = await github.masterVersion(pkg.directory);
+      if (masterVersion !== pkg.version) {
+        hold(`master now has version ${masterVersion}`);
+        continue;
+      }
+      await github.ensureTag(tag, sha);
       const run = await github.startPublish(tag);
-      log(`${tag}: publishing ${taggedSha} in ${run.url}`);
+      log(`${tag}: publishing in ${run.url}`);
       const conclusion = await waitForRun(github, run, wait);
       if (conclusion !== 'success') throw new Error(`the Publish run ended as ${conclusion}: ${run.url}`);
       log(`${tag}: published.`);
     } catch (error) {
       log(`::error::${tag}: ${error.message}`);
-      failed.add(pkg.name);
+      notPublished.add(pkg.name);
+      failed.push(pkg.name);
     }
   }
-  return [...failed];
+  return failed;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
