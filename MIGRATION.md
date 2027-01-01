@@ -1,16 +1,104 @@
 # Migration Guide
 
-**Last Updated:** 2025-11-07
+**Last Updated:** 2027-01-01
 
 This guide helps you migrate between major versions of `@profplum700/etsy-v3-api-client`.
 
 ## Table of Contents
 
+- [Migrating from v4.x to v5.x](#migrating-from-v4x-to-v5x)
 - [Migrating from v1.x to v2.x](#migrating-from-v1x-to-v2x)
 - [Migrating from v2.x to v2.3+](#migrating-from-v2x-to-v23)
 - [Quick Migration Checklist](#quick-migration-checklist)
 - [Breaking Changes by Version](#breaking-changes-by-version)
 - [New Features by Version](#new-features-by-version)
+
+---
+
+## Migrating from v4.x to v5.x
+
+### Summary
+
+v5 changes three error types. If your code never inspects the errors the client throws, you only need to update the packages.
+
+v5 and the companion releases also contain security fixes, so upgrade as soon as you can. The [changelog](./CHANGELOG.md) and each package's own changelog list them.
+
+### Step 1: Update the Packages Together
+
+The companion packages now need v5 of the core package. Update every one you use in the same install, or your package manager reports a peer dependency conflict:
+
+```bash
+npm install @profplum700/etsy-v3-api-client@^5.0.0 \
+  @profplum700/etsy-nextjs@^2.6.0 \
+  @profplum700/etsy-react@^2.6.0 \
+  @profplum700/etsy-admin-ui@^2.5.6
+```
+
+Leave out the packages you don't use. `@profplum700/etsy-nextjs` 2.5.4 and the other companion packages from before this release were published against core v2, so you may be moving from core v2 or v3 straight to v5. Read the changelog entries for 3.0.1 and 4.0.0 as well.
+
+### Step 2: Check Your Error Handling
+
+#### 1. A rate limit on a write throws `EtsyRateLimitError`
+
+A 429 on a POST, PUT, PATCH or DELETE (uploads and `updateListingProperty` included) used to throw `EtsyApiError`. It now throws `EtsyRateLimitError`, as reads already did. `EtsyRateLimitError` does not extend `EtsyApiError`, so the old check no longer matches.
+
+```typescript
+// Before (v4)
+if (error instanceof EtsyApiError && error.statusCode === 429) {
+  scheduleRetry();
+}
+
+// After (v5)
+if (error instanceof EtsyRateLimitError && error.isRetryable()) {
+  scheduleRetry(error.retryAfter); // seconds, when known
+}
+```
+
+The client still never replays a write by itself.
+
+#### 2. A refused refresh token has its own code, `REAUTH_REQUIRED`
+
+When Etsy refuses a refresh token (`invalid_grant`: expired, revoked or already used), `EtsyAuthError.code` is now `REAUTH_REQUIRED`. It used to be `TOKEN_REFRESH_FAILED`, which now covers only failures that may succeed later.
+
+```typescript
+// Before (v4)
+if (error instanceof EtsyAuthError && error.code === 'TOKEN_REFRESH_FAILED') {
+  redirectToEtsyAuthorisation();
+}
+
+// After (v5)
+if (error instanceof EtsyAuthError && error.code === 'REAUTH_REQUIRED') {
+  redirectToEtsyAuthorisation();
+} else if (error instanceof EtsyAuthError && error.code === 'TOKEN_REFRESH_FAILED') {
+  retryLater();
+}
+```
+
+#### 3. A failed token save throws `EtsyAuthError` with code `TOKEN_SAVE_FAILED`
+
+When `TokenStorage.save()`, `refreshSave` or `refreshSaveAsync` fails during a refresh, the client used to throw your storage error unchanged. It now wraps it, with the original error as `cause`.
+
+```typescript
+// Before (v4)
+if (error instanceof MyStorageError) {
+  reportStorageFailure(error);
+}
+
+// After (v5)
+if (error instanceof EtsyAuthError && error.code === 'TOKEN_SAVE_FAILED') {
+  reportStorageFailure(error.cause);
+}
+```
+
+The new tokens stay in memory, and the next refresh tries the save again.
+
+### Also Worth Knowing
+
+- A path value of `.`, `..`, `''`, `null` or `undefined` (for example, a missing shop ID) now throws a `TypeError` before anything is sent.
+- A token refresh that takes longer than `tokenRefreshTimeoutMs` (default 30 seconds) throws `EtsyAuthError` with code `TOKEN_REFRESH_TIMEOUT`. The stored tokens are kept.
+- `rateLimiting.maxRequestsPerSecond` is now honoured. If you set it low, requests are spaced further apart than before.
+- `deleteUserAddress()` and `UpdateListingParams.featured_rank` are deprecated. They will be removed in the next major version.
+- **@profplum700/etsy-nextjs**: `createEtsyApiRoute()` now proxies calls to Etsy and accepts only `POST` from your own origin. `getEtsyServerClient()` throws `EtsyAuthError` with code `NO_TOKENS` when the token cookie is missing.
 
 ---
 
@@ -410,6 +498,13 @@ getListing(listingId); // ✅ Correct
 
 ## Quick Migration Checklist
 
+### From v4 to v5
+
+- [ ] Update the core package and every companion package in the same install
+- [ ] Catch `EtsyRateLimitError` for a 429 on a write
+- [ ] Send users to re-authorise on `REAUTH_REQUIRED`, not `TOKEN_REFRESH_FAILED`
+- [ ] Read a failed token save from `TOKEN_SAVE_FAILED` and `error.cause`
+
 ### From v1 to v2
 
 - [ ] Update package: `npm install @profplum700/etsy-v3-api-client@latest`
@@ -439,6 +534,14 @@ getListing(listingId); // ✅ Correct
 ---
 
 ## Breaking Changes by Version
+
+### v5.0.0
+
+- A 429 on a write throws `EtsyRateLimitError`, not `EtsyApiError`.
+- A refused refresh token throws `EtsyAuthError` with code `REAUTH_REQUIRED`, not `TOKEN_REFRESH_FAILED`.
+- A failed token save throws `EtsyAuthError` with code `TOKEN_SAVE_FAILED`, not the raw storage error.
+
+See [Migrating from v4.x to v5.x](#migrating-from-v4x-to-v5x).
 
 ### v2.0.0
 

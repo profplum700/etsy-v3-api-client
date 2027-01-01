@@ -2,15 +2,28 @@ import assert from "node:assert/strict";
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const packageDirectory = fileURLToPath(new URL("..", import.meta.url));
+const coreDirectory = fileURLToPath(new URL("../../..", import.meta.url));
 const manifest = JSON.parse(await readFile(join(packageDirectory, "package.json"), "utf8"));
+const coreManifest = JSON.parse(await readFile(join(coreDirectory, "package.json"), "utf8"));
 const expectedTools = ["etsy_get_my_shop", "etsy_list_active_listings", "etsy_get_listing_inventory", "etsy_get_listing"];
 const temporaryDirectory = await mkdtemp(join(tmpdir(), "etsy-mcp-package-"));
 const tar = process.platform === "win32" ? "tar.exe" : "tar";
+
+async function packPackage(directory, { name, version }) {
+  execSync("pnpm pack", { cwd: directory, stdio: "inherit", timeout: 120_000 });
+  const filename = name.replace(/^@/, "").replace("/", "-") + "-" + version + ".tgz";
+  await copyFile(join(directory, filename), join(temporaryDirectory, filename));
+  await rm(join(directory, filename));
+  return filename;
+}
+
+const fileDependency = (filename) => `file:${join(temporaryDirectory, filename).replaceAll("\\", "/")}`;
 
 async function checkStdio(cli) {
   const child = spawn(process.execPath, [cli, "serve"], {
@@ -106,11 +119,7 @@ async function checkStdio(cli) {
 }
 
 try {
-  execSync("pnpm pack", { cwd: packageDirectory, stdio: "inherit", timeout: 120_000 });
-  const filename = manifest.name.replace(/^@/, "").replace("/", "-") + "-" + manifest.version + ".tgz";
-  const tarball = join(temporaryDirectory, filename);
-  await copyFile(join(packageDirectory, filename), tarball);
-  await rm(join(packageDirectory, filename));
+  const filename = await packPackage(packageDirectory, manifest);
   const files = execFileSync(tar, ["-tf", filename], { cwd: temporaryDirectory, encoding: "utf8" }).trim().split(/\r?\n/);
   for (const file of files) {
     assert.match(file, /^package\/(?:package\.json|README\.md|LICENSE(?:\.md)?|dist\/[\w.-]+\.(?:js|d\.ts)(?:\.map)?)$/, "Unexpected file in npm archive");
@@ -123,12 +132,17 @@ try {
   assert.equal(packedManifest.engines.node, ">=24.0.0");
   for (const value of Object.values(packedManifest.dependencies)) assert.doesNotMatch(value, /^(workspace:|file:|link:)/);
   assert.equal(packedManifest.dependencies["@profplum700/etsy-v3-api-client"], manifest.dependencies["@profplum700/etsy-v3-api-client"].replace(/^workspace:/, ""));
-  const integrity = createHash("sha512").update(await readFile(tarball)).digest("base64");
+  const integrity = createHash("sha512").update(await readFile(join(temporaryDirectory, filename))).digest("base64");
   console.log(`PASS packed ${manifest.name}@${manifest.version}, ${files.length} allowed files, sha512-${integrity}`);
+  // Install the core package from this workspace too: a release PR depends on a core version that is not on npm yet.
+  const coreFilename = await packPackage(coreDirectory, coreManifest);
   await writeFile(join(temporaryDirectory, "package.json"), JSON.stringify({
     name: "etsy-mcp-package-smoke",
     private: true,
-    dependencies: { [manifest.name]: `file:${tarball.replaceAll("\\", "/")}` },
+    dependencies: {
+      [manifest.name]: fileDependency(filename),
+      [coreManifest.name]: fileDependency(coreFilename),
+    },
   }));
   execSync("npm install --omit=dev --no-audit --no-fund --package-lock=false", {
     cwd: temporaryDirectory, stdio: "inherit", timeout: 180_000,
@@ -136,6 +150,8 @@ try {
   const installedDirectory = join(temporaryDirectory, "node_modules", "@profplum700", "etsy-mcp-server");
   const installedManifest = JSON.parse(await readFile(join(installedDirectory, "package.json"), "utf8"));
   assert.deepEqual(installedManifest, packedManifest);
+  const installedCore = createRequire(join(installedDirectory, "package.json")).resolve(coreManifest.name);
+  assert.doesNotMatch(installedCore, /etsy-mcp-server/, "npm nested another core version instead of using the packed one");
   const binCommand = process.platform === "win32"
     ? "node_modules\\.bin\\etsy-mcp-server.cmd --help"
     : "./node_modules/.bin/etsy-mcp-server --help";

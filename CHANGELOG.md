@@ -1,5 +1,39 @@
 # Changelog
 
+## 5.0.0
+
+### Major Changes
+
+- 89f2d12: A 429 on a write (including uploads and `updateListingProperty`) now throws `EtsyRateLimitError` with `retryAfter`, like reads; it used to throw `EtsyApiError` with status 429. Writes are still never replayed. A 401 from Etsy now triggers one token refresh and one resend when a refresh token is held; a second 401 is thrown as before. Each send attempt now reads the access token after the rate-limit wait, so a retried read never reuses a token that expired while it waited.
+- 92a6e44: A refresh that Etsy refuses with `invalid_grant` now throws `EtsyAuthError` with code `REAUTH_REQUIRED`, so callers can tell "the user must authorise again" from a transient failure. `TOKEN_REFRESH_FAILED` now covers only refresh failures that may succeed later.
+- ea03e73: When saving refreshed tokens fails (`TokenStorage.save()`, `refreshSave` or `refreshSaveAsync`), the refresh now throws `EtsyAuthError` with code `TOKEN_SAVE_FAILED` and the original error as `cause`. It used to throw the storage or callback error unchanged. Code that catches the raw storage error should check `error instanceof EtsyAuthError && error.code === 'TOKEN_SAVE_FAILED'` and read `error.cause`. The new tokens are still kept in memory and the next refresh retries the save. `EtsyAuthError` now accepts an optional third `{ cause }` argument.
+
+### Minor Changes
+
+- ad1de6c: Add `EtsyClient.clearTokens()`. It clears the tokens (in memory, in token storage and through `refreshClearAsync`) and the response cache, so cached GETs are no longer served after sign-out; calls then throw `EtsyAuthError` `NO_TOKENS`. The cache is cleared even when clearing the tokens throws. The README and authentication guide already documented `client.clearTokens()`, but the client did not have it.
+- c9cb381: `EtsyClientConfig` takes a new `tokenRotation` option for proactive token rotation. The client's own token manager does the rotating, so requests and later refreshes use the rotated tokens, and each rotated set is saved through `refreshSave` / `refreshSaveAsync`. `EtsyClient.stopTokenRotation()` stops the background checks started by `autoSchedule`. The security and authentication docs used to show rotation settings as a third `EtsyClient` constructor argument, which the client ignored; they now use `tokenRotation`.
+- 2c83c1a: Webhooks now handle deliveries as Etsy sends them. `verifyRequest(rawBody, headers)` checks the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `whsec_` secret) and rejects timestamps more than 5 minutes off. `parseEvent` accepts Etsy's `{ event_type, resource_url, shop_id, listing_id?, product_id? }` body, and the event types now include `listing.deleted` and the `inventory.*` events. The old hex `verifySignature` and the `{ type, data }` event shape still work; `verifySignature` is deprecated.
+- 397d869: Add a server proxy for browser apps, so a public web app can use the client without shipping the shared secret or the user's tokens (#107). `createEtsyProxyClient({ endpoint })` returns an object with the `EtsyClient` methods that the `@profplum700/etsy-react` hooks use. It sends each call to your server. `createEtsyProxyHandler({ getClient })` is the server half: a Fetch API `(Request) => Response` handler that runs the call with an `EtsyClient` built for that request's user.
+  
+  The handler:
+  - runs only the methods in `ETSY_PROXY_METHODS`, or a shorter list you pass;
+  - accepts only `POST` from the request's own origin or `allowedOrigins`;
+  - never caches responses;
+  - sends image uploads as multipart.
+  
+  `EtsyApiError`, `EtsyAuthError` and `EtsyRateLimitError` keep their class, `code`, `statusCode` and `retryAfter` across the hop. Other errors become a generic 500 and are passed to `onError`.
+- 30c182c: Add `rateLimiting.limiter` to `EtsyClient`. Pass an `EtsyRateLimiter` to share it between clients that use the same API key, such as per-request clients on a server, so their requests count against one local quota. The limiter's own configuration applies, and the client's other `rateLimiting` options are ignored. It is ignored when `rateLimiting.enabled` is `false`.
+- 2561b36: A token refresh now has a deadline. `tokenRefreshTimeoutMs` (default 30000) bounds the request to Etsy's token endpoint, including reading its response. On expiry the request is aborted and `EtsyAuthError` is thrown with code `TOKEN_REFRESH_TIMEOUT`; the stored tokens are kept, so callers can retry later. A hung token endpoint no longer hangs every caller waiting on the refresh.
+
+### Patch Changes
+
+- a34f44b: `EtsyClient` now percent-encodes the IDs and other values it puts into request paths (#117). They used to go in as they were, and the URL parser resolves `..`, so an ID such as `../../../../../listings/123` could reach another endpoint. For example, `deleteListingImage('1', '2', '../../../../../listings/123')` sent `DELETE /listings/123`. Requests with ordinary IDs are unchanged.
+  
+  A path value of `.`, `..`, `''`, `null` or `undefined` now throws a `TypeError` before anything is sent. URL parsers collapse `.` and `..` even when they are percent-encoded, and the others used to produce paths such as `/shops/undefined`.
+- 63e14a7: Deprecate `deleteUserAddress()` and `UpdateListingParams.featured_rank`. Etsy has removed both from its Open API v3 specification. They still work as before, and they will be removed in the next major version.
+- 4c76294: `rateLimiting.maxRequestsPerSecond` now sets the spacing between requests: `ceil(1000 / maxRequestsPerSecond)` ms until Etsy's headers report the app's own per-second limit. Before, the rate limiter ignored it and paced requests only by `minRequestInterval` (default 200 ms), so setting `maxRequestsPerSecond: 1` still sent up to 5 requests a second. When both options are set, the longer interval (the stricter cap) applies. Configs that set only `minRequestInterval`, or neither option, behave as before.
+- `EtsyRateLimitError` for "retries used up" now carries the recorded cooldown as `retryAfter` when Etsy sends no `Retry-After` header (it was `undefined`).
+
 ## 4.1.0
 
 ### Minor Changes
@@ -27,14 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- **BREAKING**: A 429 on a write (POST, PUT, PATCH, DELETE, including image, file and video uploads and `updateListingProperty`) now throws `EtsyRateLimitError` with `retryAfter` set, like reads. It used to throw `EtsyApiError` with status 429 and no `retryAfter`. Writes are still never replayed. Code that checks `error instanceof EtsyApiError && error.statusCode === 429` must check `error instanceof EtsyRateLimitError` instead.
-- A 401 from Etsy now triggers one token refresh and one resend when a refresh token is held. A second 401 is thrown as `EtsyApiError` as before. If the refresh fails, its `EtsyAuthError` (or storage error) is thrown.
-- **BREAKING**: When Etsy refuses a refresh token with `invalid_grant` (expired, revoked or already used), `EtsyAuthError.code` is now `REAUTH_REQUIRED`. It used to be `TOKEN_REFRESH_FAILED`, which now means only a refresh that may succeed later (another error from Etsy, such as a 5xx). Code that sends users to re-authorise on `TOKEN_REFRESH_FAILED` should check `REAUTH_REQUIRED`.
-
 ### Fixed
-- The access token is now read before each send attempt, after the rate-limit wait. A read retried after a 429 backoff no longer reuses an `Authorization` header that may have expired while it waited.
-- `EtsyRateLimitError` for "retries used up" now carries the recorded cooldown as `retryAfter` when Etsy sends no `Retry-After` header (it was `undefined`).
 - **@profplum700/etsy-nextjs**: Fixed "createContext is not a function" build error in Next.js API routes
   - **BREAKING**: Main entry point (`@profplum700/etsy-nextjs`) now exports only server-side code
   - Client-side exports (`EtsyNextClientProvider`, `useEtsyNextClient`) must be imported from `@profplum700/etsy-nextjs/client`

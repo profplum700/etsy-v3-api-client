@@ -504,6 +504,8 @@ async function main() {
         results[resultIndex] = statusRow(row, "FAILED_OR_READBACK_MISMATCH", safeError(error, secrets));
       }
       writeReport(reportPath, results);
+      // The original error can hold credentials, which safeError redacts, so it must not travel on as the cause.
+      // eslint-disable-next-line preserve-caught-error
       throw new Error("Stopped at listing " + row.listing_id + "; inspect " + reportPath + ". " + safeError(error, secrets));
     }
   }

@@ -13,13 +13,11 @@
     "etsy_get_listing_inventory",
     "etsy_get_listing"
   ],
-  "runtimeDependencies": {
-    "@eslint/js": "^9.39.5"
-  },
+  "runtimeDependencies": {},
   "mcpRuntimeDependencies": {
-    "@modelcontextprotocol/server": "^2.3.0",
-    "@napi-rs/keyring": "^2.1.0",
-    "@profplum700/etsy-v3-api-client": "workspace:^4.1.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@napi-rs/keyring": "^2.1.3",
+    "@profplum700/etsy-v3-api-client": "workspace:^5.0.0",
     "open": "^11.0.4",
     "zod": "^4.6.6"
   },
