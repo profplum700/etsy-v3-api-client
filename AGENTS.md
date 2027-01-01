@@ -82,8 +82,9 @@ This repository is a TypeScript/JavaScript client library for the Etsy Open API 
   - **Ask from the `profplum700` account.** Post a PR comment containing exactly `@coderabbitai review` right after opening the PR, and again after each later push that changes code. CodeRabbit ignores the request when a bot posts it. `gh api user --jq .login` shows which account you post from.
   - **Dependabot's PRs** are reviewed when you ask this way, although CodeRabbit first says "Bot user detected".
   - **A PR opened by another bot** may be refused whoever asks, as `hpd-service-watch[bot]`'s #133 was. Ask once. If CodeRabbit answers that the review was skipped, push the same commits to a new branch, open a PR for it from `profplum700` that links the old one, ask there, and close the bot's PR once yours has merged.
-  - **The limit is one review an hour.** Push fixes together rather than one at a time. When CodeRabbit says the limit is reached, its comment says when the next review is available. The request is not queued: wait until then and ask again. Being limited is never a reason to merge without the review.
+  - **The limit is one review an hour.** Push fixes together rather than one at a time. When CodeRabbit says the limit is reached, its comment says when the next review is available. The request is not queued: wait until then and ask again. All open PRs share the one review, so check CodeRabbit's newest comments on the others first. Being limited is never a reason to merge without the review.
   - Wait for the review to post, then answer its comments like any other review before merging.
+  - **A request for changes** lifts only when CodeRabbit has reviewed the fixed commit, so ask again after the push. Do not post `@coderabbitai resolve` or `@coderabbitai approve`: they can clear it without that review.
 
 ## Common Commands
 
