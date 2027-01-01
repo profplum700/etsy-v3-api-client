@@ -267,9 +267,15 @@ await batchFulfillOrders(shopId, orders);
 
 ```typescript
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import crypto from 'crypto';
 
 const app = express();
+
+// Limit each caller to 100 requests a minute. Behind a proxy, also set
+// Express's 'trust proxy', or every caller shares one limit.
+app.use(rateLimit({ windowMs: 60 * 1000, limit: 100 }));
+
 app.use(express.json());
 
 // Webhook endpoint for new orders

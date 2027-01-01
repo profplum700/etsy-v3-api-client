@@ -67,6 +67,7 @@ interface EtsyWebhookPayload {
 
 ```typescript
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { EtsyWebhookHandler, type EtsyWebhookPayload } from '@profplum700/etsy-v3-api-client';
 
 const webhooks = new EtsyWebhookHandler({ secret: process.env.ETSY_WEBHOOK_SECRET! });
@@ -80,6 +81,10 @@ webhooks.on<EtsyWebhookPayload>('inventory.out_of_stock', async ({ listing_id, p
 });
 
 const app = express();
+
+// Limit each caller to 100 requests a minute. Behind a proxy, also set
+// Express's 'trust proxy', or every caller shares one limit.
+app.use(rateLimit({ windowMs: 60 * 1000, limit: 100 }));
 
 // The signature covers the exact bytes, so read the raw body
 app.post('/webhooks/etsy', express.raw({ type: 'application/json' }), (req, res) => {

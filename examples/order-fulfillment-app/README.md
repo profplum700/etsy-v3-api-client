@@ -13,7 +13,7 @@ Automated order fulfillment system using webhooks.
 ## Setup
 
 ```bash
-npm install
+npm install @profplum700/etsy-v3-api-client express express-rate-limit
 ```
 
 Environment variables:
@@ -28,6 +28,8 @@ WEBHOOK_SECRET=your_webhook_secret
 - `POST /webhooks/etsy` - Etsy webhook handler
 - `POST /fulfill/:receiptId` - Manual fulfillment
 - `GET /orders/pending` - Get pending orders
+
+Each caller may make 100 requests a minute; after that the app answers `429 Too Many Requests`. Change the limit in `setupRoutes()`. Behind a proxy or load balancer, also set Express's [`trust proxy`](https://expressjs.com/en/guide/behind-proxies.html), or every caller shares one limit.
 
 ## Webhook Events
 

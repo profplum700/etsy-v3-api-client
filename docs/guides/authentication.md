@@ -164,6 +164,7 @@ This Express app serves a single Etsy account and keeps its tokens in a file. Wh
 
 ```typescript
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import {
   AuthHelper,
   EtsyAuthError,
@@ -174,6 +175,10 @@ import {
 
 const app = express();
 const storage = new FileTokenStorage('./tokens.json');
+
+// Limit each caller to 100 requests a minute. Behind a proxy, also set
+// Express's 'trust proxy', or every caller shares one limit.
+app.use(rateLimit({ windowMs: 60 * 1000, limit: 100 }));
 
 // Your app's own authentication: only the account owner may connect,
 // replace or use the Etsy account. Replace this with your real check.
