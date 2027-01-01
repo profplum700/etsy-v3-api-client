@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- f5b5296: README: the Quick Start built `EtsyClient` with a nonexistent `apiKey` field. It now uses `keystring`, `sharedSecret` and tokens, and saves refreshed tokens. A new warning explains that the hooks and components need the shared secret in the browser, so they suit only trusted environments such as internal tools. A server-proxy mode for public web apps is tracked in #107.
+- f5b5296: README: the direct `EtsyClient` example used a nonexistent `apiKey` field. It now uses `keystring`, `sharedSecret` and tokens, and saves refreshed tokens. Public web apps should use the proxy client from `createEtsyProxyClient()` instead (#107). A new warning explains that using `EtsyClient` directly in the browser puts the shared secret there, which suits only trusted environments such as internal tools.
 - Updated dependencies [89f2d12]
 - Updated dependencies [ad1de6c]
 - Updated dependencies [a34f44b]
