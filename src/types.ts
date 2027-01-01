@@ -47,6 +47,10 @@ export interface EtsyClientConfig {
   // Optional configuration
   baseUrl?: string;
   rateLimiting?: {
+    /**
+     * `false` turns off local pacing only. Reads that get a 429 are still
+     * retried as the retry options below say; `maxRetries: 0` turns that off.
+     */
     enabled: boolean;
     maxRequestsPerDay?: number;
     maxRequestsPerSecond?: number;

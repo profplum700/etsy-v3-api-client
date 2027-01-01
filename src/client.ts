@@ -222,7 +222,14 @@ export class EtsyClient {
     this.sharedSecret = config.sharedSecret;
     this.rateLimitingEnabled = config.rateLimiting?.enabled !== false;
     
-    // Set up rate limiting
+    // Set up rate limiting. `enabled` switches local pacing only, so the retry
+    // options apply either way.
+    const retryOptions = {
+      maxRetries: config.rateLimiting?.maxRetries,
+      baseDelayMs: config.rateLimiting?.baseDelayMs,
+      maxDelayMs: config.rateLimiting?.maxDelayMs,
+      jitter: config.rateLimiting?.jitter
+    };
     if (this.rateLimitingEnabled && config.rateLimiting?.limiter) {
       // A limiter shared with other clients of the same API key.
       this.rateLimiter = config.rateLimiting.limiter;
@@ -234,16 +241,12 @@ export class EtsyClient {
         // default here would hide the caller's maxRequestsPerSecond.
         maxRequestsPerSecond: config.rateLimiting?.maxRequestsPerSecond || undefined,
         minRequestInterval: config.rateLimiting?.minRequestInterval,
-        // New retry and callback options
-        maxRetries: config.rateLimiting?.maxRetries,
-        baseDelayMs: config.rateLimiting?.baseDelayMs,
-        maxDelayMs: config.rateLimiting?.maxDelayMs,
-        jitter: config.rateLimiting?.jitter,
+        ...retryOptions,
         qpdWarningThreshold: config.rateLimiting?.qpdWarningThreshold,
         onApproachingLimit: config.rateLimiting?.onApproachingLimit
       });
     } else {
-      this.rateLimiter = new EtsyRateLimiter(undefined);
+      this.rateLimiter = new EtsyRateLimiter(retryOptions);
     }
 
     // Set up caching
