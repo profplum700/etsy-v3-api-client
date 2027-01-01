@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.1.0
+
+### Minor Changes
+
+- 7e8eb6e: GPSR support ahead of Etsy's enforcement on 1 February 2027 (etsy/open-api discussion #1845). From that date Etsy rejects activating or saving an affected physical listing that has no manufacturer and no EU responsible person.
+  
+  - New `getShopEconomicOperators`, `getShopEconomicOperator`, `createShopEconomicOperator` and `updateShopEconomicOperator` for the Shop Economic Operators endpoints, with the `EtsyShopEconomicOperator` type.
+  - `createDraftListing` and `updateListing` accept `gpsr_manufacturer_type`, `gpsr_manufacturer_id`, `gpsr_responsible_person_type`, `gpsr_responsible_person_id`, `gpsr_safety_warnings` and `gpsr_serial_number`, and `EtsyListing` returns them.
+  - `EtsyShop` has the read-only `is_eea_trader_for_physical_listings` and `is_eea_trader_for_digital_listings` flags, which tell you whether the shop meets the seller-side criteria.
+  - Send `null` in `updateListing` (`gpsr_*` fields) or `updateShopEconomicOperator` (optional fields) to clear a value. Etsy only reads `null` from a JSON body, so the client sends JSON for those calls.
+
+### Patch Changes
+
+- 755c645: Clients for different Etsy accounts that share one `caching.storage` no longer read each other's cached responses (#102). Each cache key now starts with the numeric Etsy user ID from the front of the access token, so clients for the same account still share entries, also after a token refresh. No other part of a token goes into a key. A client whose token has no user ID at the front keeps its entries to itself. Entries cached by earlier versions are not read any more and expire with their TTL.
+- 3972397: Installing the client no longer installs `@eslint/js`. It was listed as a runtime dependency by mistake: only this repository's lint configuration uses it. The package now has no runtime dependencies.
+- 3972397: When `EncryptedFileTokenStorage.save()` fails, the error it throws now carries the original error as `cause`. The message is unchanged.
+
 ## 5.0.0
 
 ### Major Changes
