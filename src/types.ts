@@ -1611,13 +1611,13 @@ export interface UpdateListingParams {
   is_supply?: boolean;
   production_partner_ids?: number[];
   type?: 'physical' | 'download' | 'both';
-  /** GPSR roles: required from 1 Feb 2027 on affected physical listings when the shop's `is_eea_trader_for_physical_listings` is true. */
-  gpsr_manufacturer_type?: EtsyGpsrRoleType;
-  gpsr_manufacturer_id?: number;
-  gpsr_responsible_person_type?: EtsyGpsrRoleType;
-  gpsr_responsible_person_id?: number;
-  gpsr_safety_warnings?: string;
-  gpsr_serial_number?: string;
+  /** GPSR roles: required from 1 Feb 2027 on affected physical listings when the shop's `is_eea_trader_for_physical_listings` is true. Send `null` to clear a field. */
+  gpsr_manufacturer_type?: EtsyGpsrRoleType | null;
+  gpsr_manufacturer_id?: number | null;
+  gpsr_responsible_person_type?: EtsyGpsrRoleType | null;
+  gpsr_responsible_person_id?: number | null;
+  gpsr_safety_warnings?: string | null;
+  gpsr_serial_number?: string | null;
 }
 
 export interface UpdateListingInventoryParams {
@@ -1863,7 +1863,14 @@ export interface CreateShopEconomicOperatorParams {
   trademark_name?: string;
 }
 
-export type UpdateShopEconomicOperatorParams = Partial<CreateShopEconomicOperatorParams>;
+export interface UpdateShopEconomicOperatorParams
+  extends Partial<Omit<CreateShopEconomicOperatorParams, 'second_line' | 'state' | 'phone_country_iso' | 'trademark_name'>> {
+  /** Send `null` to clear any of these four. Etsy refuses to clear `state` for countries that need one. */
+  second_line?: string | null;
+  state?: string | null;
+  phone_country_iso?: string | null;
+  trademark_name?: string | null;
+}
 
 // ============================================================================
 // Listing File Types

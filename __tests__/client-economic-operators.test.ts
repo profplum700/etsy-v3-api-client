@@ -103,6 +103,21 @@ describe('EtsyClient Shop Economic Operators', () => {
     );
   });
 
+  it('clears an economic operator field with null in a JSON body', async () => {
+    ctx.mockFetch.mockResolvedValue(ok(operator));
+
+    await ctx.client.updateShopEconomicOperator('123', '77', {
+      city: 'Munich',
+      second_line: null,
+      state: undefined
+    });
+
+    const [, init] = firstCall(ctx);
+    expect(init.method).toBe('PATCH');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({ city: 'Munich', second_line: null });
+  });
+
   it('encodes the economic operator id in the path', async () => {
     ctx.mockFetch.mockResolvedValue(ok(operator));
 
@@ -134,13 +149,35 @@ describe('EtsyClient GPSR listing fields', () => {
       gpsr_serial_number: 'LOT-1'
     });
 
-    const body = new URLSearchParams(firstCall(ctx)[1].body);
+    const [, init] = firstCall(ctx);
+    expect(init.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+    const body = new URLSearchParams(init.body);
     expect(body.get('gpsr_manufacturer_type')).toBe('economic_operator');
     expect(body.get('gpsr_manufacturer_id')).toBe('78');
     expect(body.get('gpsr_responsible_person_type')).toBe('economic_operator');
     expect(body.get('gpsr_responsible_person_id')).toBe('77');
     expect(body.get('gpsr_safety_warnings')).toBe('Glass: handle with care.');
     expect(body.get('gpsr_serial_number')).toBe('LOT-1');
+  });
+
+  it('clears a GPSR listing field with null in a JSON body', async () => {
+    ctx.mockFetch.mockResolvedValue(ok({ listing_id: 456 }));
+
+    await ctx.client.updateListing('123', '456', {
+      tags: ['print', 'poster'],
+      gpsr_manufacturer_type: 'seller',
+      gpsr_serial_number: null,
+      gpsr_safety_warnings: undefined
+    });
+
+    const [, init] = firstCall(ctx);
+    expect(init.method).toBe('PATCH');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({
+      tags: ['print', 'poster'],
+      gpsr_manufacturer_type: 'seller',
+      gpsr_serial_number: null
+    });
   });
 
   it('sends the GPSR fields on createDraftListing', async () => {

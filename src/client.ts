@@ -199,6 +199,23 @@ interface AuthorizedSend {
   accessToken: string;
 }
 
+/** Fields that Etsy clears when an update sends `null`. */
+const CLEARABLE_GPSR_LISTING_FIELDS = [
+  'gpsr_manufacturer_type',
+  'gpsr_manufacturer_id',
+  'gpsr_responsible_person_type',
+  'gpsr_responsible_person_id',
+  'gpsr_safety_warnings',
+  'gpsr_serial_number'
+] as const satisfies readonly (keyof UpdateListingParams)[];
+
+const CLEARABLE_ECONOMIC_OPERATOR_FIELDS = [
+  'second_line',
+  'state',
+  'phone_country_iso',
+  'trademark_name'
+] as const satisfies readonly (keyof UpdateShopEconomicOperatorParams)[];
+
 export class EtsyClient {
   private tokenManager: TokenManager;
   private rateLimiter: EtsyRateLimiter;
@@ -562,6 +579,29 @@ export class EtsyClient {
       }
     }
     return body;
+  }
+
+  /**
+   * Build the body of an update that can clear fields. A form body cannot express
+   * `null`, so Etsy reads `null` from a JSON body only. Without a `null` in one of
+   * the `clearable` fields the body stays form-encoded, like every other request.
+   */
+  private buildUpdateBody(
+    params: object,
+    clearable: readonly string[]
+  ): { headers: Record<string, string>; body: string } {
+    const entries = Object.entries(params as Record<string, unknown>);
+    if (!entries.some(([key, value]) => value === null && clearable.includes(key))) {
+      return {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: this.buildFormBody(params).toString()
+      };
+    }
+    const fields = entries.filter(([key, value]) => value !== null || clearable.includes(key));
+    return {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(fields))
+    };
   }
 
   /**
@@ -992,7 +1032,7 @@ export class EtsyClient {
   }
 
   /**
-   * Update a listing
+   * Update a listing. Send `null` to clear a `gpsr_*` field.
    * Endpoint: PATCH /v3/application/shops/{shop_id}/listings/{listing_id}
    * Scopes: listings_w
    */
@@ -1019,13 +1059,13 @@ export class EtsyClient {
 
     const legacy = options?.legacy;
     const query = legacy !== undefined ? `?legacy=${legacy}` : '';
-    const body = this.buildFormBody(params);
+    const { headers, body } = this.buildUpdateBody(params, CLEARABLE_GPSR_LISTING_FIELDS);
     return this.makeRequest<EtsyListing>(
       path`/shops/${shopId}/listings/${listingId}${query}`,
       {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString()
+        headers,
+        body
       },
       false
     );
@@ -2143,7 +2183,7 @@ export class EtsyClient {
   }
 
   /**
-   * Update an economic operator.
+   * Update an economic operator. Send `null` to clear an optional field.
    * Endpoint: PATCH /v3/application/shops/{shop_id}/economic-operators/{economic_operator_id}
    * Scopes: listings_w
    */
@@ -2152,13 +2192,13 @@ export class EtsyClient {
     economicOperatorId: string,
     params: UpdateShopEconomicOperatorParams
   ): Promise<EtsyShopEconomicOperator> {
-    const body = this.buildFormBody(params);
+    const { headers, body } = this.buildUpdateBody(params, CLEARABLE_ECONOMIC_OPERATOR_FIELDS);
     return this.makeRequest<EtsyShopEconomicOperator>(
       path`/shops/${shopId}/economic-operators/${economicOperatorId}`,
       {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString()
+        headers,
+        body
       },
       false
     );
