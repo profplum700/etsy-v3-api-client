@@ -205,6 +205,8 @@ export class EtsyClient {
   private cacheTtl!: number;
   /** Bumped by clearTokens(); a GET caches its answer only if it is unchanged. */
   private cacheGeneration = 0;
+  /** Cache key prefix when the token names no account; no other client has it. */
+  private privateCacheAccount?: string;
   private rateLimitingEnabled: boolean;
   private keystring: string;
   private sharedSecret: string;
@@ -398,10 +400,11 @@ export class EtsyClient {
     // write from before sign-out lands under an old key that no later read
     // looks up, however late an async CacheStorage makes it visible.
     const cacheGeneration = this.cacheGeneration;
-    const cacheKey = `${cacheGeneration}:${url}:${JSON.stringify(requestOptions)}`;
+    const requestKey = `${cacheGeneration}:${url}:${JSON.stringify(requestOptions)}`;
 
     // Check cache first
     if (useCache && this.cache && requestOptions.method === 'GET') {
+      const cacheKey = this.accountCacheKey(this.tokenManager.getCurrentTokens()?.access_token, requestKey);
       const cached = await this.cache.get(cacheKey);
       if (cached) {
         try {
@@ -424,7 +427,24 @@ export class EtsyClient {
     };
 
     // Execute request with retry loop for 429 errors
-    return this.executeWithRetry<T>(url, { ...requestOptions, headers }, cacheKey, useCache, cacheGeneration);
+    return this.executeWithRetry<T>(url, { ...requestOptions, headers }, requestKey, useCache, cacheGeneration);
+  }
+
+  /**
+   * Prefix a request's cache key with the Etsy account the access token belongs
+   * to, so clients for different accounts can share one CacheStorage. Etsy puts
+   * the account's numeric user ID before the first dot of every access token
+   * and keeps it across refreshes. Only that ID goes into the key, never the
+   * rest of the token. A token without one gets a prefix private to this client.
+   */
+  private accountCacheKey(accessToken: string | undefined, requestKey: string): string {
+    const userId = /^(\d+)\./.exec(accessToken ?? '')?.[1];
+    if (userId) return `user-${userId}:${requestKey}`;
+    this.privateCacheAccount ??= `client-${Array.from(
+      globalThis.crypto.getRandomValues(new Uint8Array(16)),
+      (byte) => byte.toString(16).padStart(2, '0')
+    ).join('')}`;
+    return `${this.privateCacheAccount}:${requestKey}`;
   }
 
   /**
@@ -438,7 +458,7 @@ export class EtsyClient {
   private async executeWithRetry<T>(
     url: string,
     options: RequestInit,
-    cacheKey: string,
+    requestKey: string,
     useCache: boolean,
     cacheGeneration: number
   ): Promise<T> {
@@ -511,6 +531,8 @@ export class EtsyClient {
 
         // Cache successful GET requests
         if (useCache && this.cache && options.method === 'GET' && cacheGeneration === this.cacheGeneration) {
+          // Keyed by the token Etsy accepted for this very answer.
+          const cacheKey = this.accountCacheKey(accessToken, requestKey);
           await this.cache.set(cacheKey, JSON.stringify(data), this.cacheTtl);
           // Its key is already unreachable after clearTokens(); delete it so
           // old-generation entries do not pile up until their TTL.
