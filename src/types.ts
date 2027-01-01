@@ -273,10 +273,10 @@ export interface EtsyShop {
   shop_location_country_iso: string;
   review_count: number;
   review_average: number;
-  /** Shop is a trader opted in to selling physical items into the EEA and NI (GPSR). Owner only. */
-  is_eea_trader_for_physical_listings?: boolean;
-  /** Same for digital items. Owner only. */
-  is_eea_trader_for_digital_listings?: boolean;
+  /** Shop is a trader opted in to selling physical items into the EEA and NI (GPSR). `null` unless the caller owns the shop. */
+  is_eea_trader_for_physical_listings?: boolean | null;
+  /** Same for digital items. */
+  is_eea_trader_for_digital_listings?: boolean | null;
 }
 
 export interface EtsyShopSection {
