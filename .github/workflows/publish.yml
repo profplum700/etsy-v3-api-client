@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - '@profplum700/**'
+  # release.yml starts a run on each release tag it creates: GitHub starts no
+  # push run for a tag created with a workflow's own token.
+  workflow_dispatch:
 
 permissions:
   actions: read
