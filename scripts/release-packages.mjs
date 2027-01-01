@@ -96,11 +96,15 @@ export function createGitHub({ repository, token, fetchImpl = fetch }) {
     },
     /** Creates the tag. One left by an earlier attempt is used again only at the same commit: release tags never move. */
     async ensureTag(tag, sha) {
-      const existing = await call('GET', `git/ref/tags/${tag}`);
-      if (!existing) {
+      let target = (await call('GET', `git/ref/tags/${tag}`))?.object;
+      if (!target) {
         await call('POST', 'git/refs', { ref: `refs/tags/${tag}`, sha });
-      } else if (existing.object.sha !== sha) {
-        throw new Error(`the tag is already on ${existing.object.sha}, not ${sha}. Rerun the Release run of that commit, or release a new version.`);
+        return;
+      }
+      // An annotated tag is an object of its own, which points at the commit.
+      while (target.type === 'tag') target = (await call('GET', `git/tags/${target.sha}`)).object;
+      if (target.sha !== sha) {
+        throw new Error(`the tag is already on ${target.sha}, not ${sha}. Rerun the Release run of that commit, or release a new version.`);
       }
     },
     async startPublish(tag) {
@@ -134,8 +138,10 @@ export async function releasePackages({ packages, pendingChangesets, sha, github
       log(`::warning::${tag}: held back, ${reason}.`);
     };
     try {
-      const reason = reasonToSkip(pkg, await lookup(pkg));
+      const published = await lookup(pkg);
+      const reason = reasonToSkip(pkg, published);
       if (reason) {
+        if (!published.versions.includes(pkg.version)) notPublished.add(pkg.name);
         log(`${tag}: skipped, ${reason}.`);
         continue;
       }

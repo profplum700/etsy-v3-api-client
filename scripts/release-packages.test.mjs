@@ -70,9 +70,17 @@ test('does nothing when npm already has every version', async () => {
   assert.deepEqual(failed, []);
 });
 
-test('never publishes a version older than the latest on npm', async () => {
-  const { started } = await release({ packages: [core], published: { '@scope/core': { versions: ['4.1.0', '5.2.0'], latest: '5.2.0' } } });
-  assert.deepEqual(started, []);
+test('never publishes a version older than the latest on npm, nor what needs it', async () => {
+  const { started } = await release({
+    packages: [core, react, other],
+    published: { ...npm, '@scope/core': { versions: ['4.1.0', '6.0.0'], latest: '6.0.0' } },
+  });
+  assert.deepEqual(started, ['@scope/other@1.1.0']);
+});
+
+test('publishes a package whose dependency npm already has', async () => {
+  const { started } = await release({ published: { ...npm, '@scope/core': { versions: ['5.1.0', '6.0.0'], latest: '6.0.0' } } });
+  assert.deepEqual(started, ['@scope/react@2.6.0']);
 });
 
 test('does not publish a version that master no longer has, nor what needs it', async () => {
@@ -158,11 +166,20 @@ test('creates a release tag that does not exist', async () => {
 });
 
 test('uses an existing release tag again only at the same commit', async () => {
-  const tagAtAbc = () => fakeGitHub({ 'GET git/ref/tags/@scope/core@5.1.0': Response.json({ object: { sha: 'abc' } }) });
+  const tagAtAbc = () => fakeGitHub({ 'GET git/ref/tags/@scope/core@5.1.0': Response.json({ object: { type: 'commit', sha: 'abc' } }) });
   const same = tagAtAbc();
   await same.github.ensureTag('@scope/core@5.1.0', 'abc');
   assert.equal(same.calls.length, 1);
   await assert.rejects(tagAtAbc().github.ensureTag('@scope/core@5.1.0', 'later'), /already on abc, not later/);
+});
+
+test('compares the commit an annotated tag points at, not the tag object', async () => {
+  const annotated = () => fakeGitHub({
+    'GET git/ref/tags/@scope/core@5.1.0': Response.json({ object: { type: 'tag', sha: 'tag-object' } }),
+    'GET git/tags/tag-object': Response.json({ object: { type: 'commit', sha: 'abc' } }),
+  }).github;
+  await annotated().ensureTag('@scope/core@5.1.0', 'abc');
+  await assert.rejects(annotated().ensureTag('@scope/core@5.1.0', 'later'), /already on abc, not later/);
 });
 
 test('reads the version on master and starts Publish on the tag', async () => {
