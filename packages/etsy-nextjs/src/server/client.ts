@@ -1,5 +1,6 @@
 import { EtsyAuthError, EtsyClient, EtsyRateLimiter } from '@profplum700/etsy-v3-api-client';
 import { cookies } from 'next/headers';
+import { COOKIE_NAMES, tokenCookieWrites } from './cookies';
 
 export interface EtsyServerClientConfig {
   apiKey: string;
@@ -62,7 +63,7 @@ export async function createEtsyServerClient(config: EtsyServerClientConfig): Pr
 
   // Load tokens from cookies
   const cookieStore = await cookies();
-  const tokenCookieName = cookieName || 'etsy-tokens';
+  const tokenCookieName = cookieName || COOKIE_NAMES.TOKENS;
   const tokenData = cookieStore.get(tokenCookieName);
 
   if (!tokenData) {
@@ -76,23 +77,17 @@ export async function createEtsyServerClient(config: EtsyServerClientConfig): Pr
     throw new EtsyAuthError('Invalid token data in cookies', 'NO_TOKENS');
   }
 
-  // Save tokens callback
+  // Etsy invalidates a refresh token once it's used, so a refresh must update
+  // the OAuth routes' separate cookies as well as the combined one. Those
+  // belong to the configured `cookieName`: a client that keeps its tokens under
+  // another name may hold a different Etsy account, so it saves only its own.
+  const sharesOAuthCookies = tokenCookieName === (serverClientConfig?.cookieName || COOKIE_NAMES.TOKENS);
   const refreshSave = async (accessToken: string, refreshToken: string, expiresAt: Date): Promise<void> => {
     const cookieStore = await cookies();
-    cookieStore.set(
-      tokenCookieName,
-      JSON.stringify({
-        accessToken,
-        refreshToken,
-        expiresAt: expiresAt.toISOString(),
-      }),
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 90, // 90 days
-      }
-    );
+    const writes = tokenCookieWrites({ accessToken, refreshToken, tokenType: 'Bearer', expiresAt }, tokenCookieName);
+    for (const [name, value, options] of writes) {
+      if (sharesOAuthCookies || name === tokenCookieName) cookieStore.set(name, value, options);
+    }
   };
 
   return new EtsyClient({
