@@ -43,6 +43,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Generated and sealed: an edit here fails the shared-agent-rules check.
+    exclude-paths:
+      - ".github/workflows/shared-agent-rules.yml"
     groups:
       github-actions:
         patterns:

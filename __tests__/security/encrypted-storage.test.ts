@@ -90,6 +90,20 @@ describe('EncryptedFileTokenStorage', () => {
   });
 
   describe('save', () => {
+    it('should keep the original error as the cause when saving fails', async () => {
+      const storage = new EncryptedFileTokenStorage({
+        filePath: testDir, // a directory, so the write fails
+        encryptionKey
+      });
+
+      await expect(
+        storage.save({ access_token: 'a', refresh_token: 'r', expires_at: new Date(), token_type: 'Bearer', scope: '' })
+      ).rejects.toMatchObject({
+        message: expect.stringContaining('Failed to save encrypted tokens'),
+        cause: expect.objectContaining({ code: 'EISDIR' })
+      });
+    });
+
     it('should save encrypted tokens to file', async () => {
       const storage = new EncryptedFileTokenStorage({
         filePath: testFilePath,
