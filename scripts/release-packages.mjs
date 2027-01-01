@@ -1,0 +1,154 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+const repositoryRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const pollIntervalMs = 15_000;
+const publishTimeoutMs = 20 * 60_000;
+
+function parseVersion(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  return match && match.slice(1).map(Number);
+}
+
+export function isNewerVersion(version, than) {
+  const [a, b] = [parseVersion(version), parseVersion(than)];
+  if (!a || !b) return false;
+  const index = a.findIndex((part, i) => part !== b[i]);
+  return index !== -1 && a[index] > b[index];
+}
+
+/** Public workspace packages, each after the workspace packages it depends on. */
+export function listPublicPackages(root = repositoryRoot) {
+  const directories = ['.', ...readdirSync(join(root, 'packages'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join('packages', entry.name))
+    .sort()];
+  const manifests = new Map(directories
+    .map((directory) => JSON.parse(readFileSync(join(root, directory, 'package.json'), 'utf8')))
+    .filter((manifest) => manifest.private !== true)
+    .map((manifest) => [manifest.name, manifest]));
+
+  const ordered = new Map();
+  const visit = (name, path = []) => {
+    if (ordered.has(name)) return;
+    if (path.includes(name)) throw new Error(`Workspace packages depend on each other in a loop: ${[...path, name].join(' > ')}.`);
+    const { version, dependencies, peerDependencies } = manifests.get(name);
+    const needs = Object.keys({ ...dependencies, ...peerDependencies }).filter((dependency) => manifests.has(dependency));
+    for (const dependency of needs) visit(dependency, [...path, name]);
+    ordered.set(name, { name, version, needs });
+  };
+  for (const name of manifests.keys()) visit(name);
+  return [...ordered.values()];
+}
+
+export function hasPendingChangesets(root = repositoryRoot) {
+  return readdirSync(join(root, '.changeset')).some((file) => file.endsWith('.md') && file !== 'README.md');
+}
+
+/** Why a package is not released now, or null when its version is new. */
+export function reasonToSkip({ version }, npm) {
+  if (!npm) return 'npm has no such package yet; its first version is published by hand (see PUBLISHING.md)';
+  if (npm.versions.includes(version)) return 'already on npm';
+  if (!isNewerVersion(version, npm.latest)) return `not newer than ${npm.latest}, which npm serves as latest`;
+  return null;
+}
+
+async function readNpm(name) {
+  const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`npm lookup of ${name} failed with HTTP ${response.status}.`);
+  const body = await response.json();
+  return { versions: Object.keys(body.versions), latest: body['dist-tags'].latest };
+}
+
+export function createGitHub({ repository, token, fetchImpl = fetch }) {
+  const call = async (method, path, body) => {
+    const response = await fetchImpl(`https://api.github.com/repos/${repository}/${path}`, {
+      method,
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28',
+      },
+      body: body && JSON.stringify(body),
+    });
+    if (response.status === 404 && method === 'GET') return null;
+    if (!response.ok) throw new Error(`GitHub ${method} ${path} failed with HTTP ${response.status}: ${await response.text()}`);
+    return response.status === 204 ? null : response.json();
+  };
+  return {
+    /** Creates the tag, or keeps the one a previous attempt made: release tags never move. */
+    async ensureTag(tag, sha) {
+      const existing = await call('GET', `git/ref/tags/${tag}`);
+      if (existing) return existing.object.sha;
+      await call('POST', 'git/refs', { ref: `refs/tags/${tag}`, sha });
+      return sha;
+    },
+    async startPublish(tag) {
+      const run = await call('POST', 'actions/workflows/publish.yml/dispatches', { ref: `refs/tags/${tag}`, return_run_details: true });
+      return { id: run.workflow_run_id, url: run.html_url };
+    },
+    async runConclusion(id) {
+      const run = await call('GET', `actions/runs/${id}`);
+      return run?.status === 'completed' ? run.conclusion : null;
+    },
+  };
+}
+
+async function waitForRun(github, run, wait) {
+  for (let waited = 0; waited < publishTimeoutMs; waited += pollIntervalMs) {
+    await wait(pollIntervalMs);
+    const conclusion = await github.runConclusion(run.id);
+    if (conclusion) return conclusion;
+  }
+  return 'timed_out';
+}
+
+/** Releases each new version in turn. Returns the names of the packages that failed. */
+export async function releasePackages({ packages, pendingChangesets, sha, github, npmLookup = readNpm, wait = sleep, log = console.log }) {
+  const failed = new Set();
+  for (const pkg of packages) {
+    const tag = `${pkg.name}@${pkg.version}`;
+    const reason = reasonToSkip(pkg, await npmLookup(pkg.name));
+    if (reason) {
+      log(`${tag}: skipped, ${reason}.`);
+      continue;
+    }
+    if (pendingChangesets) {
+      log(`::warning::${tag} is not on npm, but this commit also holds changes that have no version yet. The next release pull request will publish both.`);
+      continue;
+    }
+    const failedNeed = pkg.needs.find((name) => failed.has(name));
+    if (failedNeed) {
+      log(`::error::${tag}: not published, because ${failedNeed} failed.`);
+      failed.add(pkg.name);
+      continue;
+    }
+    try {
+      const taggedSha = await github.ensureTag(tag, sha);
+      const run = await github.startPublish(tag);
+      log(`${tag}: publishing ${taggedSha} in ${run.url}`);
+      const conclusion = await waitForRun(github, run, wait);
+      if (conclusion !== 'success') throw new Error(`the Publish run ended as ${conclusion}: ${run.url}`);
+      log(`${tag}: published.`);
+    } catch (error) {
+      log(`::error::${tag}: ${error.message}`);
+      failed.add(pkg.name);
+    }
+  }
+  return [...failed];
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { GH_TOKEN: token, GITHUB_REPOSITORY: repository, RELEASE_SHA: sha } = process.env;
+  if (!token || !repository || !sha) throw new Error('Set GH_TOKEN, GITHUB_REPOSITORY and RELEASE_SHA.');
+  const failed = await releasePackages({
+    packages: listPublicPackages(),
+    pendingChangesets: hasPendingChangesets(),
+    sha,
+    github: createGitHub({ repository, token }),
+  });
+  if (failed.length > 0) process.exitCode = 1;
+}

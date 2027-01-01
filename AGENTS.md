@@ -63,7 +63,7 @@ This repository is a TypeScript/JavaScript client library for the Etsy Open API 
 - **Mode:** `pull-request` (Henry, 10 Nov 2026: PRs are gated).
 - **Default branch:** `master` is the current remote default and is the shared canon branch for this repo until it is renamed.
 - **Merge-gate command:** `pnpm run gate` (lint, type-check, tests with coverage), then `scripts/gated-merge.sh <pr>`.
-- **Standing deviations:** legacy default branch name is `master`; publishing is tag-driven through the release scripts/CI, not a side effect of every default-branch push; `fhah-tools-*` branches may exist only as parked integration work and must not be landed from this repo without explicit owner scope.
+- **Standing deviations:** legacy default branch name is `master`; publishing is tag-driven, and CI creates the tags: merging a release PR publishes its versions once `master` CI passes, with nothing for anyone to press (profplum700, 1 Jan 2027); any other default-branch push publishes nothing; `fhah-tools-*` branches may exist only as parked integration work and must not be landed from this repo without explicit owner scope.
 
 ## Repository Rules
 
