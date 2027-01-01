@@ -4,6 +4,7 @@
  * listings from 1 February 2027 (etsy/open-api discussion #1845).
  */
 
+import type { UpdateListingParams } from '../src/types';
 import { setupClientMocks, MockClientContext } from './helpers/client-test-setup';
 
 const operator = {
@@ -178,6 +179,17 @@ describe('EtsyClient GPSR listing fields', () => {
       gpsr_manufacturer_type: 'seller',
       gpsr_serial_number: null
     });
+  });
+
+  it('still leaves out a null in any other listing field', async () => {
+    ctx.mockFetch.mockResolvedValue(ok({ listing_id: 456 }));
+
+    const params = { title: 'Print', description: null } as unknown as UpdateListingParams;
+    await ctx.client.updateListing('123', '456', params);
+
+    const [, init] = firstCall(ctx);
+    expect(init.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+    expect(init.body).toBe('title=Print');
   });
 
   it('sends the GPSR fields on createDraftListing', async () => {
