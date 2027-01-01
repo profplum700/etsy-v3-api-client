@@ -69,6 +69,9 @@ import {
   ConsolidateReturnPoliciesParams,
   EtsyShopHolidayPreference,
   UpdateHolidayPreferencesParams,
+  EtsyShopEconomicOperator,
+  CreateShopEconomicOperatorParams,
+  UpdateShopEconomicOperatorParams,
   EtsyListingFile,
   EtsyListingVideo,
   EtsyListingTranslation,
@@ -205,6 +208,8 @@ export class EtsyClient {
   private cacheTtl!: number;
   /** Bumped by clearTokens(); a GET caches its answer only if it is unchanged. */
   private cacheGeneration = 0;
+  /** Cache key prefix when the token names no account; no other client has it. */
+  private privateCacheAccount?: string;
   private rateLimitingEnabled: boolean;
   private keystring: string;
   private sharedSecret: string;
@@ -401,10 +406,11 @@ export class EtsyClient {
     // write from before sign-out lands under an old key that no later read
     // looks up, however late an async CacheStorage makes it visible.
     const cacheGeneration = this.cacheGeneration;
-    const cacheKey = `${cacheGeneration}:${url}:${JSON.stringify(requestOptions)}`;
+    const requestKey = `${cacheGeneration}:${url}:${JSON.stringify(requestOptions)}`;
 
     // Check cache first
     if (useCache && this.cache && requestOptions.method === 'GET') {
+      const cacheKey = this.accountCacheKey(this.tokenManager.getCurrentTokens()?.access_token, requestKey);
       const cached = await this.cache.get(cacheKey);
       if (cached) {
         try {
@@ -427,7 +433,24 @@ export class EtsyClient {
     };
 
     // Execute request with retry loop for 429 errors
-    return this.executeWithRetry<T>(url, { ...requestOptions, headers }, cacheKey, useCache, cacheGeneration);
+    return this.executeWithRetry<T>(url, { ...requestOptions, headers }, requestKey, useCache, cacheGeneration);
+  }
+
+  /**
+   * Prefix a request's cache key with the Etsy account the access token belongs
+   * to, so clients for different accounts can share one CacheStorage. Etsy puts
+   * the account's numeric user ID before the first dot of every access token
+   * and keeps it across refreshes. Only that ID goes into the key, never the
+   * rest of the token. A token without one gets a prefix private to this client.
+   */
+  private accountCacheKey(accessToken: string | undefined, requestKey: string): string {
+    const userId = /^(\d+)\./.exec(accessToken ?? '')?.[1];
+    if (userId) return `user-${userId}:${requestKey}`;
+    this.privateCacheAccount ??= `client-${Array.from(
+      globalThis.crypto.getRandomValues(new Uint8Array(16)),
+      (byte) => byte.toString(16).padStart(2, '0')
+    ).join('')}`;
+    return `${this.privateCacheAccount}:${requestKey}`;
   }
 
   /**
@@ -441,7 +464,7 @@ export class EtsyClient {
   private async executeWithRetry<T>(
     url: string,
     options: RequestInit,
-    cacheKey: string,
+    requestKey: string,
     useCache: boolean,
     cacheGeneration: number
   ): Promise<T> {
@@ -514,6 +537,8 @@ export class EtsyClient {
 
         // Cache successful GET requests
         if (useCache && this.cache && options.method === 'GET' && cacheGeneration === this.cacheGeneration) {
+          // Keyed by the token Etsy accepted for this very answer.
+          const cacheKey = this.accountCacheKey(accessToken, requestKey);
           await this.cache.set(cacheKey, JSON.stringify(data), this.cacheTtl);
           // Its key is already unreachable after clearTokens(); delete it so
           // old-generation entries do not pile up until their TTL.
@@ -562,6 +587,28 @@ export class EtsyClient {
       }
     }
     return body;
+  }
+
+  /**
+   * Build the body of an update that can clear fields. A form body cannot express
+   * `null`, so Etsy reads `null` from a JSON body only. Without a `null` to send the
+   * body stays form-encoded, like every other request.
+   * @param clearable Which fields may be cleared. A `null` in any other field is left out.
+   */
+  private buildUpdateBody(
+    params: object,
+    clearable: (key: string) => boolean = () => true
+  ): { headers: Record<string, string>; body: string } {
+    const fields = Object.entries(params).filter(([key, value]) => value !== null || clearable(key));
+    return fields.some(([, value]) => value === null)
+      ? {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(fields))
+        }
+      : {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: this.buildFormBody(params).toString()
+        };
   }
 
   /**
@@ -992,7 +1039,7 @@ export class EtsyClient {
   }
 
   /**
-   * Update a listing
+   * Update a listing. Send `null` to clear a `gpsr_*` field.
    * Endpoint: PATCH /v3/application/shops/{shop_id}/listings/{listing_id}
    * Scopes: listings_w
    */
@@ -1019,13 +1066,13 @@ export class EtsyClient {
 
     const legacy = options?.legacy;
     const query = legacy !== undefined ? `?legacy=${legacy}` : '';
-    const body = this.buildFormBody(params);
+    const { headers, body } = this.buildUpdateBody(params, key => key.startsWith('gpsr_'));
     return this.makeRequest<EtsyListing>(
       path`/shops/${shopId}/listings/${listingId}${query}`,
       {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString()
+        headers,
+        body
       },
       false
     );
@@ -2084,6 +2131,81 @@ export class EtsyClient {
         method: 'PUT',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: body.toString()
+      },
+      false
+    );
+  }
+
+  // ============================================================================
+  // Shop Economic Operators (GPSR)
+  // ============================================================================
+
+  /**
+   * Get the shop's economic operators (manufacturer and EU responsible person records).
+   * Deleted operators are not included.
+   * Endpoint: GET /v3/application/shops/{shop_id}/economic-operators
+   * Scopes: listings_r
+   */
+  public async getShopEconomicOperators(shopId: string): Promise<EtsyShopEconomicOperator[]> {
+    const response = await this.makeRequest<EtsyApiResponse<EtsyShopEconomicOperator>>(
+      path`/shops/${shopId}/economic-operators`
+    );
+    return response.results;
+  }
+
+  /**
+   * Get one economic operator of the shop.
+   * Endpoint: GET /v3/application/shops/{shop_id}/economic-operators/{economic_operator_id}
+   * Scopes: listings_r
+   */
+  public async getShopEconomicOperator(
+    shopId: string,
+    economicOperatorId: string
+  ): Promise<EtsyShopEconomicOperator> {
+    return this.makeRequest<EtsyShopEconomicOperator>(
+      path`/shops/${shopId}/economic-operators/${economicOperatorId}`
+    );
+  }
+
+  /**
+   * Create an economic operator. Use its `economic_operator_id` as a listing's
+   * `gpsr_manufacturer_id` or `gpsr_responsible_person_id`. Etsy has no delete endpoint.
+   * Endpoint: POST /v3/application/shops/{shop_id}/economic-operators
+   * Scopes: listings_w
+   */
+  public async createShopEconomicOperator(
+    shopId: string,
+    params: CreateShopEconomicOperatorParams
+  ): Promise<EtsyShopEconomicOperator> {
+    const body = this.buildFormBody(params);
+    return this.makeRequest<EtsyShopEconomicOperator>(
+      path`/shops/${shopId}/economic-operators`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      },
+      false
+    );
+  }
+
+  /**
+   * Update an economic operator. Send `null` to clear an optional field.
+   * Endpoint: PATCH /v3/application/shops/{shop_id}/economic-operators/{economic_operator_id}
+   * Scopes: listings_w
+   */
+  public async updateShopEconomicOperator(
+    shopId: string,
+    economicOperatorId: string,
+    params: UpdateShopEconomicOperatorParams
+  ): Promise<EtsyShopEconomicOperator> {
+    const { headers, body } = this.buildUpdateBody(params);
+    return this.makeRequest<EtsyShopEconomicOperator>(
+      path`/shops/${shopId}/economic-operators/${economicOperatorId}`,
+      {
+        method: 'PATCH',
+        headers,
+        body
       },
       false
     );
