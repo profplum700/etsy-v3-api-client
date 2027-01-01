@@ -82,6 +82,13 @@ export interface EtsyClientConfig {
   caching?: {
     enabled: boolean;
     ttl?: number;
+    /**
+     * Where responses are cached (default: in memory, per client). Clients may
+     * share one storage: entries are keyed by the Etsy user ID at the front of
+     * the access token, so clients for different accounts never read each
+     * other's. That ID is not verified before a cache read, so do not build
+     * clients on a shared storage from tokens a visitor can edit.
+     */
     storage?: CacheStorage;
   };
 }

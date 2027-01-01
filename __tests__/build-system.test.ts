@@ -252,11 +252,13 @@ describe('Build System Tests', () => {
   describe('Bundle Analysis', () => {
     it('should have reasonably sized bundles', async () => {
       // Set reasonable size limits (in KB)
+      // The unminified ESM and CJS bundles were raised from 200KB: the GPSR economic
+      // operators and the per-account cache keys took index.cjs just over it.
       const sizeLimits = {
-        'index.esm.js': 200,      // 200KB for default ESM
-        'index.cjs': 200,         // 200KB for default CJS
-        'node.esm.js': 200,       // 200KB for Node ESM
-        'node.cjs': 200,          // 200KB for Node CJS
+        'index.esm.js': 210,      // 210KB for default ESM
+        'index.cjs': 210,         // 210KB for default CJS
+        'node.esm.js': 210,       // 210KB for Node ESM
+        'node.cjs': 210,          // 210KB for Node CJS
         'browser.esm.js': 300,    // 300KB for browser ESM (may include polyfills)
         'browser.umd.js': 150,    // 150KB for browser UMD (minified)
         'index.d.ts': 90          // 90KB for declarations (raised from 80KB for full API v3 endpoint coverage, incl. GPSR economic operators)

@@ -244,6 +244,8 @@ const client = new EtsyClient({
 await client.clearCache(); // drop everything cached so far
 ```
 
+Clients may share one `caching.storage`: entries are kept separate for each Etsy account (see [Caching](../../README.md#-caching)).
+
 Set `caching: { enabled: false }` when you need every read to reach Etsy.
 
 ## Error Handling
