@@ -1,5 +1,23 @@
 # @profplum700/etsy-cli
 
+## 2.5.7
+
+### Patch Changes
+
+- Updated dependencies [89f2d12]
+- Updated dependencies [ad1de6c]
+- Updated dependencies [a34f44b]
+- Updated dependencies [63e14a7]
+- Updated dependencies [c9cb381]
+- Updated dependencies [2c83c1a]
+- Updated dependencies [4c76294]
+- Updated dependencies [397d869]
+- Updated dependencies [30c182c]
+- Updated dependencies [92a6e44]
+- Updated dependencies [2561b36]
+- Updated dependencies [ea03e73]
+  - @profplum700/etsy-v3-api-client@5.0.0
+
 ## 2.5.6
 
 ### Patch Changes

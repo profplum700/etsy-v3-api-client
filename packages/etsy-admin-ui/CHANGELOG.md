@@ -1,5 +1,27 @@
 # @profplum700/etsy-admin-ui
 
+## 2.5.6
+
+### Patch Changes
+
+- f5b5296: README: the Quick Start built `EtsyClient` with a nonexistent `apiKey` field. It now uses `keystring`, `sharedSecret` and tokens, and saves refreshed tokens. A new warning explains that the hooks and components need the shared secret in the browser, so they suit only trusted environments such as internal tools. A server-proxy mode for public web apps is tracked in #107.
+- Updated dependencies [89f2d12]
+- Updated dependencies [ad1de6c]
+- Updated dependencies [a34f44b]
+- Updated dependencies [63e14a7]
+- Updated dependencies [c9cb381]
+- Updated dependencies [2c83c1a]
+- Updated dependencies [4c76294]
+- Updated dependencies [f5b5296]
+- Updated dependencies [397d869]
+- Updated dependencies [397d869]
+- Updated dependencies [30c182c]
+- Updated dependencies [92a6e44]
+- Updated dependencies [2561b36]
+- Updated dependencies [ea03e73]
+  - @profplum700/etsy-v3-api-client@5.0.0
+  - @profplum700/etsy-react@2.6.0
+
 ## 2.5.5
 
 ### Patch Changes
