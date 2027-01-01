@@ -189,6 +189,8 @@ The OAuth handler uses the following cookies:
 
 All cookies are HTTP-only and secure in production.
 
+A token refresh updates all five token cookies, whether the server client, the middleware or `POST /refresh` made it. The refresh token and combined cookies last 30 days from the latest refresh. A client created with `createEtsyServerClient()` and a different `cookieName` from the one you configured updates only its own cookie.
+
 ## Quick Start
 
 ### 1. Configure the Server Client

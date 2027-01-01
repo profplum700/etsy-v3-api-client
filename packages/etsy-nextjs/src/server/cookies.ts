@@ -1,7 +1,7 @@
 /**
- * Cookie names and options shared by the OAuth routes and the token refresh
- * middleware. This module must not import `next/headers` or the core client:
- * the middleware imports it and may run on the Edge runtime.
+ * Cookie names and options shared by the OAuth routes, the server client and
+ * the token refresh middleware. This module must not import `next/headers` or
+ * the core client: the middleware imports it and may run on the Edge runtime.
  */
 
 /**
@@ -36,7 +36,7 @@ export const getCookieOptions = (maxAge?: number): CookieOptions => ({
   maxAge: maxAge || 60 * 60 * 24 * 30, // 30 days default
 });
 
-/** The tokens the OAuth routes and the middleware store. */
+/** The tokens the OAuth routes, the server client and the middleware store. */
 export interface StoredTokens {
   accessToken: string;
   refreshToken: string;
