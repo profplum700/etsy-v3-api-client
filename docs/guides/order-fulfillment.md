@@ -31,10 +31,10 @@ const receipts = await client.getShopReceipts(shopId, {
   limit: 100
 });
 
-console.log(`Found ${receipts.count} paid orders`);
-receipts.results.forEach(receipt => {
+console.log(`Found ${receipts.length} paid orders`);
+receipts.forEach(receipt => {
   console.log(`Order #${receipt.receipt_id}: ${receipt.buyer_email}`);
-  console.log(`  Total: $${receipt.grandtotal.amount}`);
+  console.log(`  Total: ${receipt.grandtotal.amount / receipt.grandtotal.divisor} ${receipt.grandtotal.currency_code}`);
   console.log(`  Status: ${receipt.status}`);
 });
 ```
@@ -66,9 +66,9 @@ console.log('Order details:', {
   id: receipt.receipt_id,
   buyer: receipt.name,
   email: receipt.buyer_email,
-  total: receipt.grandtotal.amount,
+  total: receipt.grandtotal.amount / receipt.grandtotal.divisor,
   items: receipt.transactions?.length || 0,
-  shipped: receipt.was_shipped
+  shipped: receipt.is_shipped
 });
 ```
 
@@ -77,16 +77,16 @@ console.log('Order details:', {
 ### Get Transaction Details
 
 ```typescript
-const transactions = await client.getShopReceiptTransactionsByReceipt(
+const transactions = await client.getShopReceiptTransactions(
   shopId,
   receiptId
 );
 
-transactions.results.forEach(tx => {
+transactions.forEach(tx => {
   console.log(`Item: ${tx.title}`);
   console.log(`  Quantity: ${tx.quantity}`);
-  console.log(`  Price: $${tx.price.amount}`);
-  console.log(`  SKU: ${tx.product_data?.sku || 'N/A'}`);
+  console.log(`  Price: ${tx.price.amount / tx.price.divisor} ${tx.price.currency_code}`);
+  console.log(`  SKU: ${tx.sku || 'N/A'}`);
 });
 ```
 
@@ -147,14 +147,13 @@ Common carrier names:
 - `royal-mail`
 - `other`
 
-### Update Shipment
+### Correct a Tracking Code
+
+Etsy's API has no call that changes a shipment. Submit the right tracking details again: Etsy adds another shipment to the receipt and emails the buyer again.
 
 ```typescript
-const shipments = await client.getShopShipments(shopId, receiptId);
-const shipmentId = shipments.results[0].receipt_shipping_id;
-
-await client.updateShopShipment(shopId, shipmentId, {
-  tracking_code: '1Z999AA10123456785', // Updated tracking
+await client.createReceiptShipment(shopId, receiptId, {
+  tracking_code: '1Z999AA10123456785',
   carrier_name: 'ups'
 });
 ```
@@ -184,20 +183,20 @@ async function fulfillOrder(
     console.log(`Customer: ${receipt.name}`);
 
     // 2. Get items in order
-    const transactions = await client.getShopReceiptTransactionsByReceipt(
+    const transactions = await client.getShopReceiptTransactions(
       shopId,
       receiptId
     );
 
-    console.log(`Items to ship: ${transactions.results.length}`);
+    console.log(`Items to ship: ${transactions.length}`);
 
     // 3. Verify payment
-    if (!receipt.was_paid) {
+    if (!receipt.is_paid) {
       throw new Error('Order not paid');
     }
 
     // 4. Check if already shipped
-    if (receipt.was_shipped) {
+    if (receipt.is_shipped) {
       console.log('Order already shipped');
       return;
     }
@@ -334,12 +333,12 @@ function verifyWebhookSignature(payload: any, signature: string): boolean {
 async function canFulfillOrder(shopId: string, receiptId: string): Promise<boolean> {
   const receipt = await client.getShopReceipt(shopId, receiptId);
 
-  if (!receipt.was_paid) {
+  if (!receipt.is_paid) {
     console.log('Order not paid yet');
     return false;
   }
 
-  if (receipt.was_shipped) {
+  if (receipt.is_shipped) {
     console.log('Order already shipped');
     return false;
   }
@@ -357,7 +356,7 @@ async function checkForCancellations(shopId: string) {
     limit: 100
   });
 
-  for (const receipt of receipts.results) {
+  for (const receipt of receipts) {
     console.log(`Order #${receipt.receipt_id} was canceled`);
     // Handle cancellation (refund, update inventory, etc.)
   }
@@ -367,18 +366,16 @@ async function checkForCancellations(shopId: string) {
 ### 3. Track Fulfillment Metrics
 
 ```typescript
+// Covers up to 100 paid orders. Use `offset` to read more.
 async function getFulfillmentMetrics(shopId: string) {
-  const [paid, shipped, open] = await Promise.all([
-    client.getShopReceipts(shopId, { was_paid: true, limit: 1 }),
-    client.getShopReceipts(shopId, { was_shipped: true, limit: 1 }),
-    client.getShopReceipts(shopId, { was_paid: true, was_shipped: false, limit: 100 })
-  ]);
+  const paid = await client.getShopReceipts(shopId, { was_paid: true, limit: 100 });
+  const shipped = paid.filter(receipt => receipt.is_shipped);
 
   return {
-    totalOrders: paid.count,
-    shippedOrders: shipped.count,
-    pendingOrders: open.count,
-    fulfillmentRate: (shipped.count / paid.count) * 100
+    totalOrders: paid.length,
+    shippedOrders: shipped.length,
+    pendingOrders: paid.length - shipped.length,
+    fulfillmentRate: paid.length ? (shipped.length / paid.length) * 100 : 0
   };
 }
 
@@ -446,7 +443,7 @@ class FulfillmentSystem {
       limit: 100
     });
 
-    return receipts.results;
+    return receipts;
   }
 
   private async fulfillOrder(receipt: any) {
