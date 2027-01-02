@@ -232,7 +232,12 @@ async function fulfillOrder(
       return { success: false, error: 'Order already shipped' };
     }
 
-    // 5. Add tracking information
+    // 5. Check if canceled
+    if (receipt.status === 'canceled') {
+      return { success: false, error: 'Order canceled' };
+    }
+
+    // 6. Add tracking information
     await client.createReceiptShipment(shopId, receiptId, {
       tracking_code: trackingCode,
       carrier_name: carrier,
@@ -244,7 +249,7 @@ async function fulfillOrder(
     return { success: true };
   } catch (error) {
     console.error('Fulfillment failed:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -374,6 +379,11 @@ async function canFulfillOrder(shopId: string, receiptId: string): Promise<boole
     return false;
   }
 
+  if (receipt.status === 'canceled') {
+    console.log('Order canceled');
+    return false;
+  }
+
   return true;
 }
 ```
@@ -395,7 +405,10 @@ async function checkForCancellations(shopId: string) {
 
 ```typescript
 async function getFulfillmentMetrics(shopId: string) {
-  const paid = await getAllReceipts(client, shopId, { was_paid: true });
+  const paid = await getAllReceipts(client, shopId, {
+    was_paid: true,
+    was_canceled: false
+  });
   const shipped = paid.filter(receipt => receipt.is_shipped);
 
   return {
@@ -437,7 +450,7 @@ async function safeFulfillOrder(
         return { success: false, error: error.suggestions.join('\n') };
       }
     }
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 ```
@@ -445,6 +458,8 @@ async function safeFulfillOrder(
 ### 5. Automated Fulfillment System
 
 ```typescript
+import { EtsyClient, EtsyShopReceipt } from '@profplum700/etsy-v3-api-client';
+
 class FulfillmentSystem {
   private client: EtsyClient;
   private shopId: string;
@@ -487,7 +502,7 @@ class FulfillmentSystem {
     });
   }
 
-  private async fulfillOrder(receipt: any) {
+  private async fulfillOrder(receipt: EtsyShopReceipt) {
     // Get tracking from your fulfillment system
     const tracking = await this.getTrackingFromFulfillmentCenter(
       receipt.receipt_id
@@ -499,7 +514,7 @@ class FulfillmentSystem {
         this.shopId,
         receipt.receipt_id.toString()
       );
-      if (current.is_shipped) {
+      if (current.is_shipped || current.status === 'canceled') {
         return;
       }
 
@@ -517,7 +532,9 @@ class FulfillmentSystem {
     }
   }
 
-  private async getTrackingFromFulfillmentCenter(receiptId: number) {
+  private async getTrackingFromFulfillmentCenter(
+    receiptId: number
+  ): Promise<{ code: string; carrier: string } | null> {
     // Integration with your fulfillment center
     // Return tracking information
     return null;
