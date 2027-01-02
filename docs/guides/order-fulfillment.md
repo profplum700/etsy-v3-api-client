@@ -5,6 +5,7 @@ This guide covers how to manage orders (receipts) and fulfill them using the Ets
 ## Table of Contents
 
 - [Overview](#overview)
+- [Turn Off Response Caching](#turn-off-response-caching)
 - [Getting Orders](#getting-orders)
 - [Order Details](#order-details)
 - [Shipping & Tracking](#shipping--tracking)
@@ -18,23 +19,57 @@ In Etsy's terminology:
 - **Transaction**: Individual items within a receipt
 - **Shipment**: Shipping information for a receipt
 
+## Turn Off Response Caching
+
+By default the client answers a repeated GET from its cache for an hour, and shipping an order does not clear that. An order you have just shipped can still read as unshipped, and shipping it again emails the buyer again. Use a client with the cache off for fulfillment. The samples below assume this one:
+
+```typescript
+import { EtsyClient } from '@profplum700/etsy-v3-api-client';
+
+const client = new EtsyClient({
+  ...config, // Your keys and tokens
+  caching: { enabled: false }
+});
+```
+
 ## Getting Orders
 
 ### Get All Shop Receipts
 
+`getShopReceipts` returns one page of at most 100 receipts. This helper reads every page, and the samples below use it. It returns only after the last page, so shipping the orders it returns cannot move the ones still to be read. If something else ships or cancels orders while it reads, it can miss some until the next run.
+
 ```typescript
+import { EtsyClient, EtsyShopReceipt, GetShopReceiptsParams } from '@profplum700/etsy-v3-api-client';
+
+async function getAllReceipts(
+  client: EtsyClient,
+  shopId: string,
+  filters: GetShopReceiptsParams
+): Promise<EtsyShopReceipt[]> {
+  const limit = 100;
+  const byId = new Map<number, EtsyShopReceipt>();
+
+  for (let offset = 0; ; offset += limit) {
+    const page = await client.getShopReceipts(shopId, { ...filters, limit, offset });
+
+    // A new order pushes the others along, so a receipt can appear on two pages
+    page.forEach(receipt => byId.set(receipt.receipt_id, receipt));
+
+    if (page.length < limit) {
+      return [...byId.values()];
+    }
+  }
+}
+
 const shopId = '12345';
 
 // Get all paid receipts
-const receipts = await client.getShopReceipts(shopId, {
-  was_paid: true,
-  limit: 100
-});
+const receipts = await getAllReceipts(client, shopId, { was_paid: true });
 
-console.log(`Found ${receipts.count} paid orders`);
-receipts.results.forEach(receipt => {
+console.log(`Found ${receipts.length} paid orders`);
+receipts.forEach(receipt => {
   console.log(`Order #${receipt.receipt_id}: ${receipt.buyer_email}`);
-  console.log(`  Total: $${receipt.grandtotal.amount}`);
+  console.log(`  Total: ${receipt.grandtotal.amount / receipt.grandtotal.divisor} ${receipt.grandtotal.currency_code}`);
   console.log(`  Status: ${receipt.status}`);
 });
 ```
@@ -43,17 +78,14 @@ receipts.results.forEach(receipt => {
 
 ```typescript
 // Get open/unfulfilled orders
-const openOrders = await client.getShopReceipts(shopId, {
+const openOrders = await getAllReceipts(client, shopId, {
   was_paid: true,
   was_shipped: false,
-  limit: 100
+  was_canceled: false
 });
 
 // Get shipped orders
-const shippedOrders = await client.getShopReceipts(shopId, {
-  was_shipped: true,
-  limit: 100
-});
+const shippedOrders = await getAllReceipts(client, shopId, { was_shipped: true });
 ```
 
 ### Get Single Receipt
@@ -66,9 +98,9 @@ console.log('Order details:', {
   id: receipt.receipt_id,
   buyer: receipt.name,
   email: receipt.buyer_email,
-  total: receipt.grandtotal.amount,
+  total: receipt.grandtotal.amount / receipt.grandtotal.divisor,
   items: receipt.transactions?.length || 0,
-  shipped: receipt.was_shipped
+  shipped: receipt.is_shipped
 });
 ```
 
@@ -77,16 +109,16 @@ console.log('Order details:', {
 ### Get Transaction Details
 
 ```typescript
-const transactions = await client.getShopReceiptTransactionsByReceipt(
+const transactions = await client.getShopReceiptTransactions(
   shopId,
   receiptId
 );
 
-transactions.results.forEach(tx => {
+transactions.forEach(tx => {
   console.log(`Item: ${tx.title}`);
   console.log(`  Quantity: ${tx.quantity}`);
-  console.log(`  Price: $${tx.price.amount}`);
-  console.log(`  SKU: ${tx.product_data?.sku || 'N/A'}`);
+  console.log(`  Price: ${tx.price.amount / tx.price.divisor} ${tx.price.currency_code}`);
+  console.log(`  SKU: ${tx.sku || 'N/A'}`);
 });
 ```
 
@@ -108,20 +140,33 @@ const shipping = {
 console.log('Ship to:', shipping);
 ```
 
+In some regions Etsy withholds the address fields. See [Regions With Restricted Access](#regions-with-restricted-access).
+
 ## Shipping & Tracking
 
 ### Add Tracking Information
 
 ```typescript
 // Add tracking to a receipt
-await client.createShopReceiptShipment(shopId, receiptId, {
+await client.createReceiptShipment(shopId, receiptId, {
   tracking_code: '1Z999AA10123456784',
   carrier_name: 'ups',
-  send_bcc: true // Send notification to buyer
+  send_bcc: true // Email the seller too. Etsy always emails the buyer.
 });
 
 console.log('Tracking information added');
 ```
+
+### Regions With Restricted Access
+
+Where Etsy enforces its Preferred Partner Program, `createReceiptShipment` returns a 403 even when the key is valid and the token has the `transactions_w` scope. Receipts come back without `first_line`, `second_line`, `city`, `state`, `zip`, `country_iso` and `formatted_address`.
+
+Since 7 December 2026 this applies in Thailand ([etsy/open-api#1820](https://github.com/etsy/open-api/issues/1820)) to:
+
+- new personal keys for shops in Thailand
+- new sellers in Thailand who use a commercial application, unless that application is an Etsy Preferred Partner or in an approved category
+
+Existing keys and sellers keep their access. If you are affected, ask Etsy API support about partner eligibility. The `suggestions` on the `EtsyApiError` say the same.
 
 ### Supported Carriers
 
@@ -134,14 +179,13 @@ Common carrier names:
 - `royal-mail`
 - `other`
 
-### Update Shipment
+### Correct a Tracking Code
+
+Etsy's API has no call that changes a shipment. Submit the right tracking details again: Etsy adds another shipment to the receipt and emails the buyer again.
 
 ```typescript
-const shipments = await client.getShopShipments(shopId, receiptId);
-const shipmentId = shipments.results[0].receipt_shipping_id;
-
-await client.updateShopShipment(shopId, shipmentId, {
-  tracking_code: '1Z999AA10123456785', // Updated tracking
+await client.createReceiptShipment(shopId, receiptId, {
+  tracking_code: '1Z999AA10123456785',
   carrier_name: 'ups'
 });
 ```
@@ -149,10 +193,7 @@ await client.updateShopShipment(shopId, shipmentId, {
 ### Mark as Shipped Without Tracking
 
 ```typescript
-await client.createShopReceiptShipment(shopId, receiptId, {
-  carrier_name: 'other',
-  send_bcc: false
-});
+await client.updateShopReceipt(shopId, receiptId, { was_shipped: true });
 ```
 
 ## Fulfillment Workflow
@@ -174,29 +215,33 @@ async function fulfillOrder(
     console.log(`Customer: ${receipt.name}`);
 
     // 2. Get items in order
-    const transactions = await client.getShopReceiptTransactionsByReceipt(
+    const transactions = await client.getShopReceiptTransactions(
       shopId,
       receiptId
     );
 
-    console.log(`Items to ship: ${transactions.results.length}`);
+    console.log(`Items to ship: ${transactions.length}`);
 
     // 3. Verify payment
-    if (!receipt.was_paid) {
+    if (!receipt.is_paid) {
       throw new Error('Order not paid');
     }
 
     // 4. Check if already shipped
-    if (receipt.was_shipped) {
-      console.log('Order already shipped');
-      return;
+    if (receipt.is_shipped) {
+      return { success: false, error: 'Order already shipped' };
     }
 
-    // 5. Add tracking information
-    await client.createShopReceiptShipment(shopId, receiptId, {
+    // 5. Check if canceled
+    if (receipt.status === 'canceled') {
+      return { success: false, error: 'Order canceled' };
+    }
+
+    // 6. Add tracking information
+    await client.createReceiptShipment(shopId, receiptId, {
       tracking_code: trackingCode,
       carrier_name: carrier,
-      send_bcc: true // Notify customer
+      send_bcc: true // Email the seller too. Etsy always emails the buyer.
     });
 
     console.log('Order fulfilled successfully');
@@ -204,7 +249,7 @@ async function fulfillOrder(
     return { success: true };
   } catch (error) {
     console.error('Fulfillment failed:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -324,13 +369,18 @@ function verifyWebhookSignature(payload: any, signature: string): boolean {
 async function canFulfillOrder(shopId: string, receiptId: string): Promise<boolean> {
   const receipt = await client.getShopReceipt(shopId, receiptId);
 
-  if (!receipt.was_paid) {
+  if (!receipt.is_paid) {
     console.log('Order not paid yet');
     return false;
   }
 
-  if (receipt.was_shipped) {
+  if (receipt.is_shipped) {
     console.log('Order already shipped');
+    return false;
+  }
+
+  if (receipt.status === 'canceled') {
+    console.log('Order canceled');
     return false;
   }
 
@@ -342,12 +392,9 @@ async function canFulfillOrder(shopId: string, receiptId: string): Promise<boole
 
 ```typescript
 async function checkForCancellations(shopId: string) {
-  const receipts = await client.getShopReceipts(shopId, {
-    was_canceled: true,
-    limit: 100
-  });
+  const receipts = await getAllReceipts(client, shopId, { was_canceled: true });
 
-  for (const receipt of receipts.results) {
+  for (const receipt of receipts) {
     console.log(`Order #${receipt.receipt_id} was canceled`);
     // Handle cancellation (refund, update inventory, etc.)
   }
@@ -358,17 +405,17 @@ async function checkForCancellations(shopId: string) {
 
 ```typescript
 async function getFulfillmentMetrics(shopId: string) {
-  const [paid, shipped, open] = await Promise.all([
-    client.getShopReceipts(shopId, { was_paid: true, limit: 1 }),
-    client.getShopReceipts(shopId, { was_shipped: true, limit: 1 }),
-    client.getShopReceipts(shopId, { was_paid: true, was_shipped: false, limit: 100 })
-  ]);
+  const paid = await getAllReceipts(client, shopId, {
+    was_paid: true,
+    was_canceled: false
+  });
+  const shipped = paid.filter(receipt => receipt.is_shipped);
 
   return {
-    totalOrders: paid.count,
-    shippedOrders: shipped.count,
-    pendingOrders: open.count,
-    fulfillmentRate: (shipped.count / paid.count) * 100
+    totalOrders: paid.length,
+    shippedOrders: shipped.length,
+    pendingOrders: paid.length - shipped.length,
+    fulfillmentRate: paid.length ? (shipped.length / paid.length) * 100 : 0
   };
 }
 
@@ -388,7 +435,7 @@ async function safeFulfillOrder(
   trackingInfo: any
 ) {
   try {
-    await client.createShopReceiptShipment(shopId, receiptId, trackingInfo);
+    await client.createReceiptShipment(shopId, receiptId, trackingInfo);
     return { success: true };
   } catch (error) {
     if (error instanceof EtsyApiError) {
@@ -398,9 +445,12 @@ async function safeFulfillOrder(
         return { success: false, error: 'Invalid tracking information' };
       } else if (error.statusCode === 409) {
         return { success: false, error: 'Order already shipped' };
+      } else if (error.statusCode === 403) {
+        // Missing scope, or a region limited to Preferred Partners
+        return { success: false, error: error.suggestions.join('\n') };
       }
     }
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 ```
@@ -408,9 +458,12 @@ async function safeFulfillOrder(
 ### 5. Automated Fulfillment System
 
 ```typescript
+import { EtsyClient, EtsyShopReceipt } from '@profplum700/etsy-v3-api-client';
+
 class FulfillmentSystem {
   private client: EtsyClient;
   private shopId: string;
+  private isRunning = false;
 
   constructor(client: EtsyClient, shopId: string) {
     this.client = client;
@@ -418,32 +471,54 @@ class FulfillmentSystem {
   }
 
   async processPendingOrders() {
-    const orders = await this.getPendingOrders();
+    // Two runs at once could ship the same order twice
+    if (this.isRunning) {
+      return;
+    }
 
-    for (const order of orders) {
-      await this.fulfillOrder(order);
-      await new Promise(r => setTimeout(r, 500)); // Rate limiting
+    this.isRunning = true;
+    try {
+      const orders = await this.getPendingOrders();
+
+      for (const order of orders) {
+        try {
+          await this.fulfillOrder(order);
+        } catch (error) {
+          // Carry on, so one failing order does not hold up the rest
+          console.error(`Order #${order.receipt_id} failed:`, error);
+        }
+        await new Promise(r => setTimeout(r, 500)); // Rate limiting
+      }
+    } finally {
+      this.isRunning = false;
     }
   }
 
   private async getPendingOrders() {
-    const receipts = await this.client.getShopReceipts(this.shopId, {
+    return getAllReceipts(this.client, this.shopId, {
       was_paid: true,
       was_shipped: false,
-      limit: 100
+      was_canceled: false
     });
-
-    return receipts.results;
   }
 
-  private async fulfillOrder(receipt: any) {
+  private async fulfillOrder(receipt: EtsyShopReceipt) {
     // Get tracking from your fulfillment system
     const tracking = await this.getTrackingFromFulfillmentCenter(
       receipt.receipt_id
     );
 
     if (tracking) {
-      await this.client.createShopReceiptShipment(
+      // The list can be minutes old by now, so check again
+      const current = await this.client.getShopReceipt(
+        this.shopId,
+        receipt.receipt_id.toString()
+      );
+      if (current.is_shipped || current.status === 'canceled') {
+        return;
+      }
+
+      await this.client.createReceiptShipment(
         this.shopId,
         receipt.receipt_id.toString(),
         {
@@ -457,7 +532,9 @@ class FulfillmentSystem {
     }
   }
 
-  private async getTrackingFromFulfillmentCenter(receiptId: number) {
+  private async getTrackingFromFulfillmentCenter(
+    receiptId: number
+  ): Promise<{ code: string; carrier: string } | null> {
     // Integration with your fulfillment center
     // Return tracking information
     return null;
@@ -471,7 +548,7 @@ class FulfillmentSystem {
   }
 }
 
-// Usage
+// Usage: pass the client that has caching turned off
 const fulfillment = new FulfillmentSystem(client, shopId);
 fulfillment.startAutoFulfillment();
 ```
