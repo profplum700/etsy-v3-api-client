@@ -108,13 +108,15 @@ const shipping = {
 console.log('Ship to:', shipping);
 ```
 
+In some regions Etsy withholds the address fields. See [Regions With Restricted Access](#regions-with-restricted-access).
+
 ## Shipping & Tracking
 
 ### Add Tracking Information
 
 ```typescript
 // Add tracking to a receipt
-await client.createShopReceiptShipment(shopId, receiptId, {
+await client.createReceiptShipment(shopId, receiptId, {
   tracking_code: '1Z999AA10123456784',
   carrier_name: 'ups',
   send_bcc: true // Send notification to buyer
@@ -122,6 +124,17 @@ await client.createShopReceiptShipment(shopId, receiptId, {
 
 console.log('Tracking information added');
 ```
+
+### Regions With Restricted Access
+
+Where Etsy enforces its Preferred Partner Program, `createReceiptShipment` returns a 403 even when the key is valid and the token has the `transactions_w` scope. Receipts come back without `first_line`, `second_line`, `city`, `state`, `zip`, `country_iso` and `formatted_address`.
+
+Since 7 December 2026 this applies in Thailand ([etsy/open-api#1820](https://github.com/etsy/open-api/issues/1820)) to:
+
+- new personal keys for shops in Thailand
+- new sellers in Thailand who use a commercial application, unless that application is an Etsy Preferred Partner or in an approved category
+
+Existing keys and sellers keep their access. If you are affected, ask Etsy API support about partner eligibility. The `suggestions` on the `EtsyApiError` say the same.
 
 ### Supported Carriers
 
@@ -149,7 +162,7 @@ await client.updateShopShipment(shopId, shipmentId, {
 ### Mark as Shipped Without Tracking
 
 ```typescript
-await client.createShopReceiptShipment(shopId, receiptId, {
+await client.createReceiptShipment(shopId, receiptId, {
   carrier_name: 'other',
   send_bcc: false
 });
@@ -193,7 +206,7 @@ async function fulfillOrder(
     }
 
     // 5. Add tracking information
-    await client.createShopReceiptShipment(shopId, receiptId, {
+    await client.createReceiptShipment(shopId, receiptId, {
       tracking_code: trackingCode,
       carrier_name: carrier,
       send_bcc: true // Notify customer
@@ -388,7 +401,7 @@ async function safeFulfillOrder(
   trackingInfo: any
 ) {
   try {
-    await client.createShopReceiptShipment(shopId, receiptId, trackingInfo);
+    await client.createReceiptShipment(shopId, receiptId, trackingInfo);
     return { success: true };
   } catch (error) {
     if (error instanceof EtsyApiError) {
@@ -398,6 +411,9 @@ async function safeFulfillOrder(
         return { success: false, error: 'Invalid tracking information' };
       } else if (error.statusCode === 409) {
         return { success: false, error: 'Order already shipped' };
+      } else if (error.statusCode === 403) {
+        // Missing scope, or a region limited to Preferred Partners
+        return { success: false, error: error.suggestions.join('\n') };
       }
     }
     return { success: false, error: error.message };
@@ -443,7 +459,7 @@ class FulfillmentSystem {
     );
 
     if (tracking) {
-      await this.client.createShopReceiptShipment(
+      await this.client.createReceiptShipment(
         this.shopId,
         receipt.receipt_id.toString(),
         {
