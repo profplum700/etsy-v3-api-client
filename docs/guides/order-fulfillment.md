@@ -5,6 +5,7 @@ This guide covers how to manage orders (receipts) and fulfill them using the Ets
 ## Table of Contents
 
 - [Overview](#overview)
+- [Turn Off Response Caching](#turn-off-response-caching)
 - [Getting Orders](#getting-orders)
 - [Order Details](#order-details)
 - [Shipping & Tracking](#shipping--tracking)
@@ -18,11 +19,24 @@ In Etsy's terminology:
 - **Transaction**: Individual items within a receipt
 - **Shipment**: Shipping information for a receipt
 
+## Turn Off Response Caching
+
+By default the client answers a repeated GET from its cache for an hour, and shipping an order does not clear that. An order you have just shipped can still read as unshipped, and shipping it again emails the buyer again. Use a client with the cache off for fulfillment. The samples below assume this one:
+
+```typescript
+import { EtsyClient } from '@profplum700/etsy-v3-api-client';
+
+const client = new EtsyClient({
+  ...config, // Your keys and tokens
+  caching: { enabled: false }
+});
+```
+
 ## Getting Orders
 
 ### Get All Shop Receipts
 
-`getShopReceipts` returns one page of at most 100 receipts. This helper reads every page, and the samples below use it. It returns only after the last page, so shipping an order cannot move the ones still to be read.
+`getShopReceipts` returns one page of at most 100 receipts. This helper reads every page, and the samples below use it. It returns only after the last page, so shipping the orders it returns cannot move the ones still to be read. If something else ships or cancels orders while it reads, it can miss some until the next run.
 
 ```typescript
 import { EtsyClient, EtsyShopReceipt, GetShopReceiptsParams } from '@profplum700/etsy-v3-api-client';
@@ -33,14 +47,16 @@ async function getAllReceipts(
   filters: GetShopReceiptsParams
 ): Promise<EtsyShopReceipt[]> {
   const limit = 100;
-  const all: EtsyShopReceipt[] = [];
+  const byId = new Map<number, EtsyShopReceipt>();
 
-  while (true) {
-    const page = await client.getShopReceipts(shopId, { ...filters, limit, offset: all.length });
-    all.push(...page);
+  for (let offset = 0; ; offset += limit) {
+    const page = await client.getShopReceipts(shopId, { ...filters, limit, offset });
+
+    // A new order pushes the others along, so a receipt can appear on two pages
+    page.forEach(receipt => byId.set(receipt.receipt_id, receipt));
 
     if (page.length < limit) {
-      return all;
+      return [...byId.values()];
     }
   }
 }
@@ -64,7 +80,8 @@ receipts.forEach(receipt => {
 // Get open/unfulfilled orders
 const openOrders = await getAllReceipts(client, shopId, {
   was_paid: true,
-  was_shipped: false
+  was_shipped: false,
+  was_canceled: false
 });
 
 // Get shipped orders
@@ -212,8 +229,7 @@ async function fulfillOrder(
 
     // 4. Check if already shipped
     if (receipt.is_shipped) {
-      console.log('Order already shipped');
-      return;
+      return { success: false, error: 'Order already shipped' };
     }
 
     // 5. Add tracking information
@@ -432,6 +448,7 @@ async function safeFulfillOrder(
 class FulfillmentSystem {
   private client: EtsyClient;
   private shopId: string;
+  private isRunning = false;
 
   constructor(client: EtsyClient, shopId: string) {
     this.client = client;
@@ -439,18 +456,34 @@ class FulfillmentSystem {
   }
 
   async processPendingOrders() {
-    const orders = await this.getPendingOrders();
+    // Two runs at once could ship the same order twice
+    if (this.isRunning) {
+      return;
+    }
 
-    for (const order of orders) {
-      await this.fulfillOrder(order);
-      await new Promise(r => setTimeout(r, 500)); // Rate limiting
+    this.isRunning = true;
+    try {
+      const orders = await this.getPendingOrders();
+
+      for (const order of orders) {
+        try {
+          await this.fulfillOrder(order);
+        } catch (error) {
+          // Carry on, so one failing order does not hold up the rest
+          console.error(`Order #${order.receipt_id} failed:`, error);
+        }
+        await new Promise(r => setTimeout(r, 500)); // Rate limiting
+      }
+    } finally {
+      this.isRunning = false;
     }
   }
 
   private async getPendingOrders() {
     return getAllReceipts(this.client, this.shopId, {
       was_paid: true,
-      was_shipped: false
+      was_shipped: false,
+      was_canceled: false
     });
   }
 
@@ -461,6 +494,15 @@ class FulfillmentSystem {
     );
 
     if (tracking) {
+      // The list can be minutes old by now, so check again
+      const current = await this.client.getShopReceipt(
+        this.shopId,
+        receipt.receipt_id.toString()
+      );
+      if (current.is_shipped) {
+        return;
+      }
+
       await this.client.createReceiptShipment(
         this.shopId,
         receipt.receipt_id.toString(),
@@ -489,7 +531,7 @@ class FulfillmentSystem {
   }
 }
 
-// Usage
+// Usage: pass the client that has caching turned off
 const fulfillment = new FulfillmentSystem(client, shopId);
 fulfillment.startAutoFulfillment();
 ```
