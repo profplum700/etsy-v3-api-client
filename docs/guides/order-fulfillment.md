@@ -119,7 +119,7 @@ In some regions Etsy withholds the address fields. See [Regions With Restricted 
 await client.createReceiptShipment(shopId, receiptId, {
   tracking_code: '1Z999AA10123456784',
   carrier_name: 'ups',
-  send_bcc: true // Send notification to buyer
+  send_bcc: true // Email the seller too. Etsy always emails the buyer.
 });
 
 console.log('Tracking information added');
@@ -162,10 +162,7 @@ await client.updateShopShipment(shopId, shipmentId, {
 ### Mark as Shipped Without Tracking
 
 ```typescript
-await client.createReceiptShipment(shopId, receiptId, {
-  carrier_name: 'other',
-  send_bcc: false
-});
+await client.updateShopReceipt(shopId, receiptId, { was_shipped: true });
 ```
 
 ## Fulfillment Workflow
@@ -209,7 +206,7 @@ async function fulfillOrder(
     await client.createReceiptShipment(shopId, receiptId, {
       tracking_code: trackingCode,
       carrier_name: carrier,
-      send_bcc: true // Notify customer
+      send_bcc: true // Email the seller too. Etsy always emails the buyer.
     });
 
     console.log('Order fulfilled successfully');

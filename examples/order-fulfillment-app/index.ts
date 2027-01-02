@@ -211,10 +211,10 @@ class OrderFulfillmentApp {
   ): Promise<void> {
     console.log(`Fulfilling order #${receiptId}`);
 
-    await this.client.createShopReceiptShipment(this.shopId, receiptId, {
+    await this.client.createReceiptShipment(this.shopId, receiptId, {
       tracking_code: trackingCode,
       carrier_name: carrier,
-      send_bcc: true // Notify customer
+      send_bcc: true // Email the seller too. Etsy always emails the buyer.
     });
 
     console.log(`Order #${receiptId} fulfilled with tracking: ${trackingCode}`);
