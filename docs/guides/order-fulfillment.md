@@ -22,14 +22,33 @@ In Etsy's terminology:
 
 ### Get All Shop Receipts
 
+`getShopReceipts` returns one page of at most 100 receipts. This helper reads every page, and the samples below use it. It returns only after the last page, so shipping an order cannot move the ones still to be read.
+
 ```typescript
+import { EtsyClient, EtsyShopReceipt, GetShopReceiptsParams } from '@profplum700/etsy-v3-api-client';
+
+async function getAllReceipts(
+  client: EtsyClient,
+  shopId: string,
+  filters: GetShopReceiptsParams
+): Promise<EtsyShopReceipt[]> {
+  const limit = 100;
+  const all: EtsyShopReceipt[] = [];
+
+  while (true) {
+    const page = await client.getShopReceipts(shopId, { ...filters, limit, offset: all.length });
+    all.push(...page);
+
+    if (page.length < limit) {
+      return all;
+    }
+  }
+}
+
 const shopId = '12345';
 
 // Get all paid receipts
-const receipts = await client.getShopReceipts(shopId, {
-  was_paid: true,
-  limit: 100
-});
+const receipts = await getAllReceipts(client, shopId, { was_paid: true });
 
 console.log(`Found ${receipts.length} paid orders`);
 receipts.forEach(receipt => {
@@ -43,17 +62,13 @@ receipts.forEach(receipt => {
 
 ```typescript
 // Get open/unfulfilled orders
-const openOrders = await client.getShopReceipts(shopId, {
+const openOrders = await getAllReceipts(client, shopId, {
   was_paid: true,
-  was_shipped: false,
-  limit: 100
+  was_shipped: false
 });
 
 // Get shipped orders
-const shippedOrders = await client.getShopReceipts(shopId, {
-  was_shipped: true,
-  limit: 100
-});
+const shippedOrders = await getAllReceipts(client, shopId, { was_shipped: true });
 ```
 
 ### Get Single Receipt
@@ -351,10 +366,7 @@ async function canFulfillOrder(shopId: string, receiptId: string): Promise<boole
 
 ```typescript
 async function checkForCancellations(shopId: string) {
-  const receipts = await client.getShopReceipts(shopId, {
-    was_canceled: true,
-    limit: 100
-  });
+  const receipts = await getAllReceipts(client, shopId, { was_canceled: true });
 
   for (const receipt of receipts) {
     console.log(`Order #${receipt.receipt_id} was canceled`);
@@ -366,9 +378,8 @@ async function checkForCancellations(shopId: string) {
 ### 3. Track Fulfillment Metrics
 
 ```typescript
-// Covers up to 100 paid orders. Use `offset` to read more.
 async function getFulfillmentMetrics(shopId: string) {
-  const paid = await client.getShopReceipts(shopId, { was_paid: true, limit: 100 });
+  const paid = await getAllReceipts(client, shopId, { was_paid: true });
   const shipped = paid.filter(receipt => receipt.is_shipped);
 
   return {
@@ -437,13 +448,10 @@ class FulfillmentSystem {
   }
 
   private async getPendingOrders() {
-    const receipts = await this.client.getShopReceipts(this.shopId, {
+    return getAllReceipts(this.client, this.shopId, {
       was_paid: true,
-      was_shipped: false,
-      limit: 100
+      was_shipped: false
     });
-
-    return receipts;
   }
 
   private async fulfillOrder(receipt: any) {
